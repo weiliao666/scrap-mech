@@ -29,9 +29,9 @@ const RULES = {
   bossAt: 110,           // 头目出现的时间（秒）
   playerToAi: 1,         // 玩家打 AI 的伤害系数
   regen: 0.03,           // 脱战 5 秒后，每秒自动修复的血量比例
-  aiToPlayer: 0.85,      // AI 打玩家的伤害系数
+  aiToPlayer: 0.75,       // AI 打玩家的伤害系数
   aiToAi: 0.25,          // AI 互殴的伤害系数（越低，AI 活得越久）
-  maxOnPlayer: 1,        // 决战前，同时盯着玩家打的 AI 上限
+  maxOnPlayer: 1,        // 全程，同时以玩家为战斗目标的 AI 上限
   calm: 50,              // 开局这么多秒内 AI 不主动找人打，大家先发育
   brawlAt: 175,          // 这个时间以后 AI 会主动找人打（秒）
   dropAt: 140,           // 空投时间（秒）
@@ -45,7 +45,7 @@ const RULES = {
   spRegen: 28, spWait: .45, spWaitEnd: .25,   // 体力：停手这么多秒后开始恢复（决战时更短），每秒回多少
   tired: 1.1, tiredRegen: 16, tiredSpeed: .75,   // 透支：体力不够也能打出最后一下，之后过载这么多秒，回体变慢、走得慢、不能连跳
   spDodge: 22, spKd: 20, spArm: 35, spKill: 50,   // 回体：完美闪避、击倒、打断手臂、击杀
-  spMax: { zip:115, bob:90 }, spMech: { bob:22 },   // 个别机甲的体力上限、回体速度
+  spMax: { zip:105, bob:90 }, spMech: { bob:22 },   // 个别机甲的体力上限、回体速度
   ccGap: 1.8, ccGuard: .75, jugMax: 4,       // 连控保护：这么多秒内被控两次，之后这么多秒不吃控制；一次浮空最多挨几下
   jump: 560,                               // 起跳速度，约能跳 100 高：一层高台 60，二层 120
   giantSize: 2, giantSpeed: .85,           // 巨大化：体型、移速倍数
@@ -61,16 +61,16 @@ const RULES = {
 // 底盘：基础属性 + 固有技能
 // pow 伤害倍数，kbRes 越小越难被击飞；col 主色，sub 辅色，acc 点缀色，alt 同款第二台的主色
 const CHASSIS = {
-  fist:  { name:'铁拳', en:'IRON KNUCKLE', tag:'战士',   hp:1150, speed:158, kbRes:0.55, pow:1.04, r:25, skill:'地裂拳',   cd:7,  ult:'百吨连打', desc:'蓄力砸地，把周围的敌人震飞', weak:'手短，追不上人', col:'#f0482f', sub:'#3d4663', acc:'#ffd23f', alt:'#c93a7a' },
-  zip:   { name:'疾影', en:'ZIP SHADOW',   tag:'刺客',   hp:900, speed:220, kbRes:1.05, pow:1.1,    r:20, skill:'残影突袭', cd:5,  ult:'十字风暴', desc:'冲穿敌人，之后出手更快',     weak:'血薄，失误就倒', col:'#19c6d2', sub:'#4a3fa0', acc:'#ff5ca8', alt:'#4f8cff' },
+  fist:  { name:'铁拳', en:'IRON KNUCKLE', tag:'战士',   hp:1150, speed:172, kbRes:0.55, pow:1.04, r:25, skill:'地裂拳',   cd:7,  ult:'百吨连打', desc:'蓄力砸地，把周围的敌人震飞', weak:'手短，追不上人', col:'#f0482f', sub:'#3d4663', acc:'#ffd23f', alt:'#c93a7a' },
+  zip:   { name:'疾影', en:'ZIP SHADOW',   tag:'刺客',   hp:900, speed:210, kbRes:1.05, pow:1.1,    r:20, skill:'残影突袭', cd:5,  ult:'十字风暴', desc:'冲穿敌人，之后出手更快',     weak:'血薄，失误就倒', col:'#19c6d2', sub:'#4a3fa0', acc:'#ff5ca8', alt:'#4f8cff' },
   mag:   { name:'磁暴', en:'MAGNETRON',    tag:'中型',   hp:1000, speed:184, kbRes:0.85, pow:1.04, r:23, skill:'磁场牵引', cd:7,  ult:'极性风暴', desc:'把敌人和掉落物一起吸过来',   weak:'技能空档怕近身', col:'#8b5cf6', sub:'#3a4080', acc:'#b9ff66', alt:'#d05ce0' },
   bob:   { name:'炮垒', en:'BUNKER BOB',   tag:'炮台', hp:1220, speed:142, kbRes:0.45, pow:1, r:27, skill:'锚定模式', cd:9,  ult:'天降炮雨', desc:'定在原地减伤，普攻变成开炮', weak:'最慢，怕被绕后', col:'#7fb53c', sub:'#3b5040', acc:'#f5a623', alt:'#b0a23a' },
   boing: { name:'弹簧', en:'BOING-BOT',    tag:'轻中型', hp:1000, speed:198, kbRes:1, pow:1.06,    r:21, skill:'弹跳闪避', cd:6,  ult:'疯狂蹦床', desc:'高高跳起，落地砸开敌人',     weak:'落点容易被看穿', col:'#ffb52e', sub:'#2fa877', acc:'#f04f9b', alt:'#ff8a4a' },
   drill: { name:'钻叔', en:'ROCK GRINDER', tag:'重型',   hp:1050, speed:166, kbRes:0.6, pow:1.03, r:25, skill:'地底突袭', cd:8,  ult:'矿井塌方', desc:'钻进地里追人，破土时把人顶飞', weak:'钻地过不了悬崖和高墙', col:'#a8673f', sub:'#4b4658', acc:'#ffd23f', alt:'#8a7a5a' },
   saw:   { name:'锯侠', en:'SAW KNIGHT',   tag:'中重型', hp:1080, speed:174, kbRes:0.7, pow:1.05, r:25, skill:'旋锯斩',   cd:7,  ult:'一刀两断', desc:'边走边转圈锯人；大轮子下水不减速', weak:'转完有空档，怕远程', col:'#3f74d8', sub:'#39405e', acc:'#ff5a4a', alt:'#6a4fd0' },
   volt:  { name:'电瓶', en:'JUMP STARTER', tag:'控制',   hp:980, speed:184, kbRes:0.85, pow:1.05, r:23, skill:'跨接电击', cd:7,  ult:'全城停电', desc:'放电连着电好几个人，水里更疼', weak:'敌人散开就电不着', col:'#2fc48d', sub:'#33384f', acc:'#ffe14d', alt:'#5aa8a0' },
-  bee:   { name:'蜂窝', en:'HIVE COURIER', tag:'召唤',   hp:860, speed:204, kbRes:1, pow:1.03, r:20, skill:'放蜂',     cd:11, ult:'倾巢而出', desc:'放出三架小蜂，自动追着人射',   weak:'小蜂回巢后火力弱', col:'#ffcf33', sub:'#2e2a3c', acc:'#ff8a3c', alt:'#ffe9a0' },
-  crab:  { name:'大钳', en:'CLAW CRANE',   tag:'擒拿',   hp:1200, speed:160, kbRes:0.5, pow:1.05, r:27, skill:'抓起来扔', cd:8,  ult:'夹娃娃',   desc:'夹住敌人，朝摇杆方向扔出去',   weak:'夹空了会愣一下', col:'#ff7f8f', sub:'#5a3f6e', acc:'#5fe0e8', alt:'#d0607a' },
+  bee:   { name:'蜂窝', en:'HIVE COURIER', tag:'召唤',   hp:860, speed:204, kbRes:1, pow:1.03, r:20, skill:'放蜂',     cd:13, ult:'倾巢而出', desc:'放出三架小蜂，自动追着人射',   weak:'小蜂回巢后火力弱', col:'#ffcf33', sub:'#2e2a3c', acc:'#ff8a3c', alt:'#ffe9a0' },
+  crab:  { name:'大钳', en:'CLAW CRANE',   tag:'擒拿',   hp:1200, speed:170, kbRes:0.5, pow:1.05, r:27, skill:'抓起来扔', cd:8,  ult:'夹娃娃',   desc:'夹住敌人，朝摇杆方向扔出去',   weak:'夹空了会愣一下', col:'#ff7f8f', sub:'#5a3f6e', acc:'#5fe0e8', alt:'#d0607a' },
 };
 // 目前上场的 6 台；另外 4 台的数据都留着，把名字加回这里就能重新上场
 const ROSTER = ['fist','zip','bob','crab','volt','bee'];
@@ -827,7 +827,7 @@ function think(m,dt){
         const A=T.act; if (A&&A.id&&!A.fired&&A.id!==b.seen&&d<80*T.size) { b.seen=A.id; if (Math.random()<b.s*(A.k==='atk'?.4:.85)) { if (!m.chips[0]&&(m.ch==='bob'||m.ch==='boing')&&m.cd.skill<=0&&Math.random()<.5) { m.inp.x=Math.cos(a+b.side*1.8); m.inp.y=Math.sin(a+b.side*1.8); tryAct(m,'skill'); } else if (has(m,'L','shield')&&m.cd.heavy<=0&&Math.random()<.6) { m.face=a; tryAct(m,'heavy'); } else { m.inp.x=Math.cos(a+b.side*1.6); m.inp.y=Math.sin(a+b.side*1.6); tryAct(m,'dodge'); } } }
         for (const i of [0]) { const c=m.chips[i]; if (!c||m.ccd[i]>0||Math.random()>dt*(.8+2*b.s)) continue; const S=SKILLS[c.k]; if (d<S.ai[0]||d>S.ai[1]) continue; m.face=a; m.inp.x=Math.cos(a); m.inp.y=Math.sin(a); if (cast(m,i)) break; }
         if (m.energy>=100&&d<190&&b.rest<.3) { m.face=a; tryAct(m,'ult'); }
-        const sr=SKILL_AI[m.ch]; if (!m.chips[0]&&m.cd.skill<=0&&(m.sp>=55||m.ch==='bee')&&b.rest<=0&&d>=sr[0]&&d<sr[1]*m.size&&(m.ch!=='bob'||hp(m)<.7)&&Math.random()<dt*3) { m.face=a; m.inp.x=Math.cos(a); m.inp.y=Math.sin(a); tryAct(m,'skill'); }
+        const sr=SKILL_AI[m.ch]; if (!m.chips[0]&&m.cd.skill<=0&&(m.sp>=50||m.ch==='bee')&&b.rest<=0&&d>=sr[0]&&d<sr[1]*m.size&&(m.ch!=='bob'||hp(m)<.7)&&Math.random()<dt*3) { m.face=a; m.inp.x=Math.cos(a); m.inp.y=Math.sin(a); tryAct(m,'skill'); }
         if (m.dashT>0&&!m.act&&m.stun<=0&&d<170&&Math.random()<dt*(3+9*b.s)) { m.face=a; if (tryAct(m,'atk')) b.rest=rnd(.2,.6); }
         if (b.rest<=0&&!m.act&&m.stun<=0&&m.ammo>=1&&d>75&&d<SIDEARM[m.ch].far-25&&Math.random()<dt*(.5+b.s)) { m.face=a; if (gunAim(m)&&tryAct(m,'atk')) b.rest=rnd(.3,.8); }
         if (b.rest<=0&&d>70&&d<190&&m.cd.dodge<=0&&m.sp>=45&&!m.act&&Math.random()<dt*(.2+b.s*.8)) { m.inp.x=Math.cos(a); m.inp.y=Math.sin(a); tryAct(m,'dodge'); }
@@ -852,8 +852,17 @@ const foeLv=f=>f?f.lvl:1;   // 差两级以上，AI 会先躲着发育
 function chooseGoal(m,b){
   const left=alive(), hp=m.hp/m.max, next=RULES.zone[G.zi]||RULES.zone[RULES.zone.length-1];
   const inZone=p=>Math.hypot(p.x-G.zone.x,p.y-G.zone.y)<G.zone.r-20;
-  let foe=null,fd=1e9; for (const e of left) if (e!==m) { let d=dist(m,e); if (e.me&&m!==e) { const c=left.filter(q=>q!==m&&q.ai&&q.ai.goal&&q.ai.goal.e===e).length; if (G.time<RULES.calm||G.time<RULES.brawlAt&&c>=RULES.maxOnPlayer||c>=2) d+=2000; }
-    else if (G.time<RULES.brawlAt&&m.lastHit!==e&&left.some(q=>q!==m&&q!==e&&(q.ai&&q.ai.goal&&q.ai.goal.e===e||q.me&&dist(q,e)<200&&G.time-e.duelT<3))) d+=2000; /* 决战前不插手别人的单挑 */ if (d<fd) fd=d,foe=e; }
+  let foe=null,fd=1e9;
+  for (const e of left) if (e!==m) {
+    if (G.time<RULES.calm&&!(m.lastHit===e&&G.time-m.hurtT<4)) continue;
+    let d=dist(m,e);
+    if (e.me&&m!==e) {
+      const c=left.filter(q=>q!==m&&q.ai&&q.ai.goal&&q.ai.goal.k==='fight'&&q.ai.goal.e===e).length;
+      if (c>=RULES.maxOnPlayer) continue;
+    }
+    else if (G.time<RULES.brawlAt&&m.lastHit!==e&&left.some(q=>q!==m&&q!==e&&(q.ai&&q.ai.goal&&q.ai.goal.e===e||q.me&&dist(q,e)<200&&G.time-e.duelT<3))) d+=2000; /* 决战前不插手别人的单挑 */
+    if (d<fd) fd=d,foe=e;
+  }
   let L=null,ld=1e9,AR=null; for (const o of G.loot) { if (o.arm) { if (o.arm===m&&inZone(o)) AR=o; continue; } if (o.t<.3||!inZone(o)||b.ban&&G.time<b.banT&&dist(o,b.ban)<60) continue; if (o.nut?hp>.85:!canUse(m,o)) continue; const d=dist(m,o); if (d<ld) ld=d,L=o; }
   if (foe&&hp<.28&&fd<220&&left.length>2&&b.fleeT<=0&&G.time<170) { if (Math.random()<.5) { b.goal={k:'flee',e:foe}; return; } b.fleeT=2; }
   const brute=G.ents.find(e=>e.tough&&dist(m,e)<300); if (brute&&hp<.35&&b.fleeT<=-4) { b.goal={k:'flee',e:brute}; b.fleeT=2; return; } if (brute&&b.fleeT>0&&hp<.5) { b.goal={k:'flee',e:brute}; return; }
@@ -1085,8 +1094,17 @@ function flush3(o){ const u=toon.u, dp=glc.width/W/1.6; draws=0; gl.viewport(0,0
 /* ========== 9. 模型：全部用方块、圆柱、球、圆锥、齿轮拼出来 ========== */
 // 机甲朝 +x 站着，y 朝上，+z 是它的右手边
 const STEEL='#9aa7c4', DARK='#39405e';
-function eyes(x,y,dz,s,m,t,o={}){ // 美式卡通的大眼睛加粗眉毛
-  const dead=m.stun>.2&&m.hard, shut=m.flash>0||Math.sin(t*1.1+m.id*2)>.985?.15:1; for (const k of [-1,1]) { const S=s*(o.odd&&k<0?1.3:1); put('sph',o.white||'#ffffff',x,y,k*dz,S*.7,S*shut,S); if (shut>.5) put('sph',INK,x+S*.3,y+(dead?Math.sin(t*14+k)*S*.2:0),k*dz*.86+(dead?Math.cos(t*14+k)*S*.2:0),S*.22,S*.5,S*.46,1); if (!o.nobrow) putR('box',o.brow||INK,x+S*.22,y+S*.52,k*dz,S*.4,S*.28,S*1.2,k*(m.act||m.over>0?-.5:-.32),0,0); } }
+function eyes(x,y,dz,s,m,t,o={}) {
+  const dead=m.stun>.2&&m.hard, ready=m.cd.skill<=0;
+  const w=Math.max(4,dz*2+s*.9), h=Math.max(2.5,s*.8);
+  const scan=dead||ready?0:Math.sin(t*2.6+m.id)*w*.18;
+  const lit=dead?DARK:(o.white||'#8df0ff');
+  const width=w*(dead?.25:ready?.72:.28)*(m.flash>0?.55:1);
+
+  put('box',DARK,x,y,0,2.4,h+2,w+2);
+  put('box',STEEL,x+1.25,y,0,.8,h,w,1);
+  put('box',lit,x+1.85,y,scan,1,h*.45,width,dead?1:2);
+}
 const BODY={};
 /* ---- 机体造型：一侧超大的武器手臂 + 缩在肩膀里的小脑袋 + 各不相同的腿 + 肩上的副炮 ---- */
 const seg=(c,x1,y1,x2,y2,z,d,n='cyl',f=0)=>putR(n,c,(x1+x2)/2,(y1+y2)/2,z,d,Math.hypot(x2-x1,y2-y1)+d*.35,d,0,0,-Math.atan2(x2-x1,y2-y1),f);   // 两点之间的一根杆
@@ -1094,43 +1112,350 @@ const rail=(x,y,z,w,c=STEEL)=>{ for (const k of [-1,1]) putR('cyl',c,x+2.5,y,z+k
 const bolts=(c,x,y,zs,s=3.6)=>{ for (const z of zs) put('sph',c,x,y,z,s*.7,s,s); };
 const knob=(c,x,y,z,a,s=1)=>putR('cone',c,x,y,z,8*s,11*s,8*s,0,0,a);
 const gait=(m,p,k,a=12,ph=0)=>[p.walk?Math.sin(m.walk+ph)*k*a:0, p.walk?Math.max(0,Math.cos(m.walk+ph)*k)*8:0];
-function legs2(m,p,o){ // 粗壮的两条腿：大腿细、膝盖带铆钉、小腿和脚特别大
-  if (has(m,'G','jet')) return legs(m,p,{hip:o.hip,dz:o.dz,leg:12,foot:[27,11,18],col:DARK});
-  for (const k of [-1,1]) { const [x,y]=gait(m,p,k), z=k*o.dz, kx=x*.6+6, ky=o.hip*.56+y; seg(DARK,0,o.hip+3,kx,ky,z,11); put('box',o.col,x+1,10+y,z,19,17,18); put('sph',o.col,kx+1,ky+1,z,17,16,18); for (const q of [-1,1]) knob(o.acc,kx+9,ky+2,z+q*4.5,-1.57,.62); put('box',o.foot,x+6,4+y,z,30,9,21); put('box',o.acc,x+19,5+y,z,5,7,17); } }
+function legs2(m,p,o) {
+  if (has(m,'G','jet')) {
+    return legs(m,p,{
+      hip:o.hip,dz:o.dz,leg:12,foot:[27,11,18],col:DARK
+    });
+  }
+
+  for (const k of [-1,1]) {
+    const [x,y]=gait(m,p,k,10), z=k*o.dz;
+    const kx=4+x*.45, ky=o.hip*.53+y*.55;
+
+    seg(DARK,0,o.hip,kx,ky,z,8);
+    putR('cyl',STEEL,kx,ky,z,10,12,10,1.57,0,0);
+    seg(o.col,kx,ky,x,8+y,z,12,'box');
+    putR('box',o.col,kx+4,ky+1,z,7,11,13,0,0,-.12);
+
+    // 小腿后侧外露活塞。
+    seg(STEEL,kx-4,ky-2,x-5,7+y,z+k*2,3);
+
+    put('box',o.foot,x+4,3.5+y,z,24,7,16);
+    put('box',o.acc,x+13,6.7+y,z,7,2.4,13);
+  }
+}
 function quad4(m,p,o){ // 四条活塞腿：过沟过坎很稳
   for (const k of [-1,1]) for (const f of [-1,1]) { const [x,y]=gait(m,p,k*f,10), X=f*o.dx, Z=k*o.dz, kx=X*1.25+x*.4, kz=Z*1.25; seg(DARK,X*.5,o.hip,kx,o.hip+5,Z*.95,9); save3(); T3(kx,o.hip-2,kz); RZ(f*.12); put('box',o.col,0,2,0,14,22,14); put('box',o.acc,0,14,0,11,5,11); put('cyl',STEEL,-2.6,-13,0,5,15,5); put('cyl',STEEL,2.6,-13,0,5,15,5); back3(); put('box',DARK,kx+x*.6-f*2,5+y,kz,15,9,15); for (const q of [-1,1]) putR('cone',STEEL,kx+x*.6+f*9,4+y,kz+q*5,7,13,7,0,0,f*-1.75); } }
-function treads(m,o){ // 坦克底盘：前脸两块带散热槽的挡板
-  for (const k of [-1,1]) { const z=k*o.dz; put('box',INK,0,10,z,o.len,18,15); for (const x of [-.34,0,.34]) putR('cyl',STEEL,x*o.len,9,z+k*7.6,12,3,12,1.57,0,0); for (let i=0;i<7;i++) { const L=o.len+4,q=((i*L/7+m.walk*9)%L+L)%L-L/2; if (Math.abs(q)<o.len/2-2) { put('box',STEEL,q,19.4,z,4,2.4,15,1); put('box',STEEL,q,1.2,z,4,2.4,15,1); } } putR('box',o.col,1,22,z,o.len*.86,9,19,0,0,-.07); put('box',o.col,o.len/2-1,15,z,7,15,19); for (const q of [-1,0,1]) put('box',o.slot||STEEL,o.len/2+3,13,z+q*5,1.4,10,2.6,1); }
-  put('box',o.col,0,19,0,o.len*.72,15,o.dz*2-8); putR('box',o.col,o.len*.36,18,0,10,15,o.dz*2-12,0,0,.3); for (const k of [-1,1]) put('sph',o.lamp||'#ffe14d',o.len*.36+5,23,k*(o.dz-12),4,5.5,5.5,2); }
+function treads(m,o) {
+  const dead=m.stun>.2&&m.hard;
+
+  for (const k of [-1,1]) {
+    const z=k*o.dz, L=o.len-6;
+
+    put('box',INK,0,9,z,o.len,16,13);
+
+    for (const q of [-.34,0,.34]) {
+      putR('cyl',STEEL,q*o.len,9,z+k*6.8,
+        10,2,10,1.57,0,0);
+    }
+
+    // 固定数量的履带板随 m.walk 循环移动。
+    for (let i=0;i<4;i++) {
+      const q=((i*L/4+m.walk*7)%L+L)%L-L/2;
+      put('box',STEEL,q,17.5,z,6,2,13,1);
+      put('box',STEEL,q,1.2,z,6,2,13,1);
+    }
+
+    putR('box',o.col,0,21,z,o.len*.92,6,15,0,0,-.045);
+    putR('box',o.col,o.len/2-1,13,z,5,13,15,0,0,.12);
+  }
+
+  put('box',o.col,0,18,0,o.len*.7,12,o.dz*2-8);
+  putR('box',o.slot||STEEL,o.len*.32,18,0,
+    9,11,o.dz*2-9,0,0,.22);
+
+  for (const k of [-1,1]) {
+    put('box',dead?DARK:(o.lamp||'#ffe14d'),
+      o.len*.33+4.6,21,k*(o.dz-10),2,2.5,4,dead?1:2);
+  }
+}
 const bell=(c,r,x,y,z,s,t,run,tilt=0)=>{ save3(); T3(x,y,z); RZ(tilt); put('dome',c,0,3,0,s,s*.8,s); for (let i=0;i<3;i++) put('cyl',i%2?DARK:r,0,-i*4.4,0,s*(.92+i*.05),5,s*(.92+i*.05)); putR('cone','#ffb02e',0,-13-s*.28,0,s*.74,s*(.7+run*.3)+Math.sin(t*33+z)*3,s*.74,3.14,0,0,2); putR('cone','#fff3b0',0,-11-s*.14,0,s*.42,s*.45,s*.42,3.14,0,0,2); back3(); };   // 喷气裙
 const hand2=(c,f,s=1)=>{ put('cyl',DARK,0,0,0,11*s,11*s,11*s); put('box',c,9*s,0,0,14*s,15*s,16*s); for (const q of [-1,0,1]) put('box',f,17*s,0,q*5*s,6*s,12*s,4.4*s); };
 Object.assign(BODY,{
-  fist(m,t,c,p){ // 铁拳：整台机器是为了那只拳头造的
-    legs2(m,p,{hip:27,dz:14,col:c.col,acc:c.acc,foot:c.sub}); up(p,27); put('box',c.sub,0,1,0,22,12,30); put('box',c.col,9,0,0,10,15,13); for (const k of [-1,1]) putR('box',c.col,5,-2,k*15,18,14,9,k*-.2,0,0);
-    put('box',c.col,-3,19,0,34,27,42); put('box',c.sub,-20,20,0,9,26,34); save3(); T3(13,19,-5); RZ(.12); put('box',c.col,0,0,0,25,22,27); put('box','#fff0e0',2,-9,0,22,6,24); bolts(c.acc,13,7,[-9,9]); rail(11,-1,0,15); back3(); put('sph','#8df0ff',15,17,15,6,9,9); rail(13,17,15,9);
-    put('box',c.sub,2,34,3,18,8,20); put('box',c.col,4,40,3,21,14,22); put('box','#e7ecf8',13,37,3,9,9,18); putR('box',c.acc,-1,50,3,24,9,6,0,0,-.28); save3(); T3(0,0,3); eyes(15.5,42,5.2,8.6,m,t); for (const k of [-1,0,1]) put('box',INK,17.6,35.5,k*4.6,1.4,4,2.2,1); back3();
-    for (const z of [-7,7]) { put('cyl',c.sub,-24,32,z,8,30,8); put('cyl',c.acc,-24,46,z,9.5,4,9.5); }
-    arms(m,t,p,{y:27,z:29,len:13,up:9,c, sh:k=>{ if (k<0) { put('sph',c.col,0,4,-2,24,23,22); for (const [a,z] of [[.5,-4],[-.5,-4],[0,4]]) knob(c.acc,-a*18,15,-2+z,a,.95); } else { put('sph',c.sub,0,0,0,17,17,17); } }, hand:k=>{ if (k<0) { hand2(c.col,c.sub,1.05); putR('box',c.acc,2,0,-11,17,13,4,0,0,0); } else { const w=m.act&&m.act.fired?16:2.2;
-      putR('cyl',c.sub,4,0,0,33,20,33,0,0,1.57); save3(); RX(t*w); for (let i=0;i<5;i++) { save3(); RX(i*1.257); const u=Math.sin(t*(m.act&&m.act.fired?40:7)+i*2.5)*2.4; put('cyl',STEEL,3,17+u,0,9,12,9); put('cyl',c.acc,3,23+u,0,15,7,15); put('cyl',DARK,3,27.5+u,0,7,3,7); back3(); } back3(); putR('cyl',DARK,15,0,0,30,8,30,0,0,1.57); put('box',c.col,28,0,0,22,37,38); for (const q of [-1.5,-.5,.5,1.5]) { put('box',c.acc,41,2,q*9.4,11,25,8.4); } put('box',c.acc,31,-15,0,19,9,30); putR('cyl',STEEL,-13,0,0,13,12,13,0,0,1.57); } }}); back3(); },
-  zip(m,t,c,p){ // 疾影：反关节长腿的机械猎手，弓着背，拖一条尾刃
-    if (has(m,'G','jet')) legs(m,p,{hip:36,dz:9,leg:7,foot:null,col:c.sub,tip:c.acc}); else for (const k of [-1,1]) { const [x,y]=gait(m,p,k,16), z=k*10; seg(c.col,0,38,12+x*.3,27+y*.5,z,10); put('sph',c.sub,12+x*.3,27+y*.5,z,11,11,10); seg(c.sub,12+x*.3,27+y*.5,-7+x,14+y,z,7.5); put('sph',c.acc,-7+x,14+y,z,8,8,8); seg(c.col,-7+x,14+y,3+x,4+y,z,7); putR('cone',c.col,11+x,4+y,z,9,24,12,0,0,-1.57); putR('cone',c.acc,-7+x,4+y,z,6,12,6,0,0,1.57); }
-    up(p,38); put('box',c.sub,0,0,0,15,11,17); RZ(-.42-(p.walk?.14:0)); put('dia',c.col,3,14,0,24,42,27); put('box',c.sub,-9,14,0,12,24,15); put('box',c.acc,13.5,12,0,3,12,5,1); rail(12,20,0,9);
-    const w=Math.sin(t*5+m.id)*.25; for (let i=0;i<4;i++) putR('box',i%2?c.sub:c.col,-14-i*8,-2+i*2,Math.sin(i*.9+t*5)*i*2,10,7-i,7-i,0,w*i*.4,-.1); putR('cone',c.acc,-51,8,Math.sin(t*5+3.6)*8,9,25,4,0,0,1.3);
-    save3(); T3(9,37,0); RZ(.46); putR('cone',c.col,5,5,0,19,46,22,0,0,-1.5); put('sph',c.col,-5,4,0,23,18,21); putR('box',c.sub,-13,8,0,18,5,6,0,0,-.5); put('box',INK,9,-2,0,16,9,19); for (const k of [-1,1]) putR('box','#ffcf4d',15.4,-.6,k*5,4,5.4,8,k*-.4,0,0,2); put('box',STEEL,8,-8,0,13,4,12); back3();
-    for (const k of [-1,1]) { put('box',c.col,-3,28,k*17,23,15,13); putR('cyl',INK,9,28,k*17,9,3,9,0,0,1.57,1); const L=(p.walk?22:9)+Math.sin(t*30+k)*4; putR('cone','#ffd21f',-15-L/2,27,k*17,8,L,8,0,0,1.57,2); }
-    arms(m,t,p,{y:24,z:21,len:12,up:6,c, sh:()=>put('sph',c.sub,0,0,0,10,10,10), hand:k=>{ if (k>0) { putR('box',c.col,8,0,0,36,14,14,0,0,0); putR('cyl',c.sub,-11,0,0,12,9,12,0,0,1.57); putR('cyl',c.acc,24,0,0,17,6,17,0,0,1.57); for (const q of [-1,1]) { putR('cone',STEEL,39,q*3,0,6.5,32,6.5,0,0,-1.57+q*.13); } } else { putR('cyl',c.col,4,0,0,11,15,11,0,0,1.57); for (const q of [-1,0,1]) { putR('cone',STEEL,18,0,q*5,4.6,19,4.6,0,q*.22,-1.57); } } }}); back3(); },
+  fist(m,t,c,p) {
+    legs2(m,p,{hip:28,dz:12,col:c.col,acc:c.acc,foot:c.sub});
+    up(p,28);
+
+    put('box',DARK,0,1,0,19,8,26);
+    put('box',c.sub,0,8,0,15,9,21);
+
+    for (const k of [-1,1]) {
+      putR('box',c.col,3,1,k*12,16,10,5,k*-.12,0,0);
+    }
+
+    put('box',c.col,-2,19,0,28,24,31);
+    put('box',c.sub,-16,19,0,8,23,25);
+    putR('box',c.col,5,29,0,26,4,28,0,0,-.16);
+    put('box',DARK,13,16,0,3,11,22);
+
+    for (const i of [-1,0,1]) {
+      put('box',STEEL,15,16+i*3,0,1.8,1.2,18,1);
+    }
+
+    bolts(STEEL,13,25,[-10,10],2.4);
+    for (const k of [-1,1]) {
+      seg(c.sub,7,9,10,22,k*16,3.4);
+    }
+
+    // 小型测距头、单窗传感器和偏置天线。
+    put('box',c.sub,3,34,-3,12,8,13);
+
+    save3();
+    T3(0,0,-3);
+    eyes(9.5,35,3.2,3.2,m,t,{white:c.acc});
+    back3();
+
+    seg(STEEL,-7,31,-9,41,-9,1.4);
+    put('box',c.acc,-9,41,-9,2.2,3,2.2);
+
+    for (const z of [-9,9]) {
+      put('cyl',c.sub,-18,28,z,7,21,7);
+      put('cyl',DARK,-18,39,z,6,2,6);
+      put('box',INK,-14.3,30,z,1.2,9,3.5,1);
+    }
+
+    arms(m,t,p,{
+      y:21,z:19,len:9,up:6.5,c,
+      sh:k=>{
+        putR('cyl',DARK,0,0,0,11,12,11,1.57,0,0);
+        putR('box',k>0?c.sub:c.col,-1,5,0,
+          18,7,14,0,0,-.1);
+      },
+      hand:k=>{
+        if (k<0) {
+          hand2(c.col,c.sub,.66);
+          put('box',c.acc,5,2,-6,12,7,3);
+        } else {
+          const fired=m.act&&m.act.fired;
+          const speed=fired?16:2.2;
+
+          putR('cyl',c.sub,0,0,0,17,8,17,0,0,1.57);
+          put('box',c.col,7,0,0,16,16,16);
+
+          // 四组旋转增压活塞，攻击时提高转速。
+          save3();
+          RX(t*speed);
+
+          for (let i=0;i<4;i++) {
+            save3();
+            RX(i*1.5708);
+
+            const u=Math.sin(t*(fired?40:7)+i*2.5)*1.2;
+            putR('cyl',STEEL,5,9+u,0,3.2,13,3.2,0,0,1.57);
+            put('box',c.acc,9,9+u,0,5,3.2,4.6);
+
+            back3();
+          }
+
+          back3();
+
+          putR('cyl',DARK,15,0,0,20,5,20,0,0,1.57);
+          put('box',c.col,24,0,0,18,24,22);
+
+          for (const q of [-1,0,1]) {
+            put('box',c.acc,34,2,q*7,6,16,5.6);
+          }
+
+          put('box',c.sub,25,-10,0,15,5,19);
+        }
+      }
+    });
+
+    back3();
+  },
+  zip(m,t,c,p) {
+    if (has(m,'G','jet')) {
+      legs(m,p,{
+        hip:34,dz:11,leg:7,foot:null,col:c.sub,tip:c.acc
+      });
+    } else for (const k of [-1,1]) {
+      const [x,y]=gait(m,p,k,16), z=k*11;
+      const kx=8+x*.32, ky=25+y*.45;
+      const ax=-6+x*.7, ay=12+y*.8;
+
+      seg(c.col,0,34,kx,ky,z,9,'box');
+      putR('cyl',DARK,kx,ky,z,9,11,9,1.57,0,0);
+
+      seg(c.sub,kx,ky,ax,ay,z,7,'box');
+      seg(STEEL,kx-3,ky-1,ax-3,ay+1,z+k*4,2.6);
+
+      putR('cyl',c.acc,ax,ay,z,8,9,8,1.57,0,0);
+      seg(c.col,ax,ay,x+2,6+y,z,7,'box');
+
+      putR('box',c.col,x+8,4+y,z,22,7,12,0,0,-.04);
+      putR('cone',c.acc,x-7,3.5+y,z,5,10,5,0,0,1.57);
+    }
+
+    up(p,34);
+    put('box',c.sub,-1,2,0,14,9,20);
+    RZ(-.26-(p.walk?.08:0));
+
+    put('box',DARK,0,16,0,14,26,16);
+    putR('box',c.col,6,17,0,13,25,24,0,0,.13);
+
+    for (const k of [-1,1]) {
+      putR('box',c.col,-3,19,k*10,17,19,5,k*.12,0,-.12);
+    }
+
+    for (const y of [10,14,18]) {
+      put('box',c.sub,13.5,y,0,2,1.8,12,1);
+    }
+
+    bolts(STEEL,12,24,[-7,7],2.2);
+
+    // 分节平衡尾和末端尾刃。
+    const sway=Math.sin(t*5+m.id)*.2;
+
+    for (let i=0;i<3;i++) {
+      putR('box',i%2?c.sub:c.col,-11-i*7,1+i*2,
+        Math.sin(i*.9+t*5)*i*1.2,
+        9,6-i,6-i,0,sway*i*.4,-.12);
+    }
+
+    putR('cone',c.acc,-34,7,Math.sin(t*5+2.7)*3,
+      7,16,4,0,0,1.3);
+
+    put('box',c.sub,6,31,0,12,8,12);
+    putR('box',c.col,4,35,0,14,3,13,0,0,.1);
+    eyes(12.5,31,2.8,3.2,m,t,{white:c.acc});
+    seg(STEEL,-5,27,-8,36,-7,1.2);
+
+    for (const k of [-1,1]) {
+      put('box',c.col,-6,23,k*13,14,12,9);
+      putR('cyl',DARK,-14,22,k*13,7,3,7,0,0,1.57);
+
+      const L=(p.walk?12:6)+Math.sin(t*30+k)*2;
+      putR('cone','#ffd21f',-17-L/2,22,k*13,
+        6,L,6,0,0,1.57,2);
+    }
+
+    arms(m,t,p,{
+      y:23,z:18.3,len:10,up:5,c,
+      sh:()=>{
+        putR('cyl',c.sub,0,0,0,9,10,9,1.57,0,0);
+        putR('box',c.col,-1,4,0,13,5,12,0,0,-.15);
+      },
+      hand:k=>{
+        if (k>0) {
+          put('box',c.col,8,0,0,24,12,13);
+          putR('cyl',c.sub,-4,0,0,12,6,12,0,0,1.57);
+          put('box',c.acc,18,0,0,4,14,15);
+
+          for (const q of [-1,1]) {
+            putR('cyl',STEEL,5,q*5,0,2,20,2,0,0,1.57);
+            putR('cone',STEEL,30,q*2.5,0,
+              5,24,5,0,0,-1.57+q*.08);
+          }
+        } else {
+          putR('cyl',c.sub,1,0,0,10,8,10,0,0,1.57);
+          put('box',c.col,8,0,0,12,8,11);
+
+          for (const q of [-1,0,1]) {
+            putR('cone',STEEL,18,0,q*3.5,
+              3.2,15,3.2,0,q*.12,-1.57);
+          }
+        }
+      }
+    });
+
+    back3();
+  },
   mag(m,t,c,p){ // 磁暴：悬在半空的磁浮球，右手是吊车级的电磁爪
     const fl=Math.sin(t*3+m.id)*2; save3(); T3(0,fl+19,0); putR('dome',c.sub,0,-2,0,46,24,46); put('torus',c.acc,0,-4,0,52,22,52); put('torus',c.sub,0,-9,0,38,20,38); for (let i=0;i<3;i++) { const q=(t*1.5+i/3)%1; put('torus','#b9ff66',0,-10-q*8,0,34-q*16,7,34-q*16,2); } back3(); up(p,24+fl);
     put('sph',c.col,0,15,0,41,36,42); for (const k of [-1,1]) putR('box',c.col,-2,23,k*17,30,13,11,k*.3,0,0); save3(); T3(0,12,0); RX(.16); RY(t*1.4); put('gear',c.sub,0,0,0,54,7,54); back3(); put('sph',c.acc,18.5,18,0,7,12,12); rail(17,18,0,17);
     put('cyl',c.sub,2,31,0,20,7,20); put('dome',c.col,4,34,0,27,30,28); put('box',c.sub,14,36,0,10,8,23); putR('box',c.acc,-3,47,0,25,5,7,0,0,-.2); eyes(16,41,5.4,10,m,t,{odd:1,brow:c.sub});
     for (const k of [0,1]) { save3(); T3(-23-k*5,18+k*13,0); RZ(1.2); put('torus',c.acc,0,Math.sin(t*3+k)*2,0,23-k*5,14,23-k*5); back3(); }
     arms(m,t,p,{y:20,z:26,len:12,up:8,c, sh:k=>{ put('sph',k>0?c.col:c.sub,0,2,0,k>0?23:15,k>0?23:15,k>0?22:15); }, hand:k=>{ if (k<0) { hand2(c.col,STEEL,.95); } else { const o=.32+(m.act&&m.act.pull?.22*Math.sin(t*34):.05*Math.sin(t*3)); putR('cyl',c.sub,2,0,0,24,15,24,0,0,1.57); putR('cyl',c.col,12,0,0,31,12,31,0,0,1.57); put('sph','#d8ff9a',20,0,0,15,19,19,2); for (let i=0;i<3;i++) { save3(); RX(i*2.094+t*.5); T3(17,14,0); RZ(o); put('box','#e8343f',9,0,0,23,9,13); T3(21,0,0); RZ(-.95); put('box','#e8343f',3,0,0,11,8,12); put('box','#ffffff',11,0,0,8,8,12); back3(); } } }}); back3(); },
-  bob(m,t,c,p){ // 炮垒：带迷彩的步行碉堡，右手是一门岸防炮
-    const rec=m.anchorT>0, camo=shade(c.col,-.32); treads(m,{len:54,dz:20,col:c.col,lamp:'#ffcf4d'}); if (rec) for (const x of [-1,1]) for (const z of [-1,1]) { putR('box',c.acc,x*28,9,z*31,26,6,8,0,Math.atan2(z,x),-.55); put('cyl',c.sub,x*37,2,z*39,13,4,13); }
-    up(p,rec?20:24); put('cyl',c.sub,0,3,0,30,7,30); put('box',c.col,-2,19,0,40,28,44); for (const [x,y,z,s] of [[-8,33,-10,15],[8,33,12,12],[-18,20,21,14],[6,18,-21.6,13]]) put('blob',camo,x,y,z,s*1.4,2.4,s*1.1,1); save3(); T3(17,15,0); RZ(.2); put('box',c.col,0,0,0,17,21,34); put('box',c.acc,8.6,-3,0,2,8,30); for (const k of [-2,-1,0,1,2]) putR('box',INK,10,-3,k*6,1,8,3.4,.6,0,0,1); back3(); rail(24,24,0,16); for (const z of [-19,19]) bolts(c.acc,19,30,[z],4);
-    save3(); T3(7,38,0); RY(Math.sin(t*.8+m.id)*.14); put('dome',c.sub,0,-5,0,36,9,34); put('box',c.col,0,2,0,25,14,28); put('box',camo,-2,9.6,0,18,3,20); const b=Math.sin(t*2)*1.1; for (const k of [-1,1]) { putR('cyl',c.sub,14,2+b*k,k*7,11,12,11,0,0,1.57); put('sph','#fff',20,2+b*k,k*7,4,9,9); put('sph',INK,21.6,2+b*k,k*6.5,2.5,4.4,4.4,1); putR('box',INK,19,8+b*k,k*7,8,3,11.5,k*-.28,0,0); } back3();
-    for (const k of [-1,1]) { seg(c.sub,-20,24,-24,44,k*13,11); putR('cyl',c.sub,-29,48,k*13,11,14,11,0,0,1.1); putR('cyl',c.acc,-35,51,k*13,13,4,13,0,0,1.1); for (let i=0;i<2;i++) { const q=(t*.7+i/2+k*.2+9)%1; put('sph','#f4ead8',-38-q*16,53+q*24,k*13,5+q*9,5+q*9,5+q*9,1); } }
-    arms(m,t,p,{y:20,z:32,len:8,up:11,c, sh:k=>{ put('box',c.col,-1,5,k*2,27,24,19); put('box',c.acc,-1,17.6,k*2,22,3,14); bolts(STEEL,13,9,[k*2-5,k*2+5],4); }, hand:k=>{ if (k>0) { const q=m.act&&m.act.d===SHELLSHOT&&m.act.fired?-9:0; putR('cyl',c.col,9+q*.4,0,0,32,24,32,0,0,1.57); putR('cyl',c.sub,28+q,0,0,24,26,24,0,0,1.57); for (const x of [20,30]) putR('torus',c.acc,x+q,0,0,32,11,32,0,0,1.57); putR('cyl',c.sub,45+q,0,0,32,11,32,0,0,1.57); putR('cyl',INK,50.6+q,0,0,21,1.4,21,0,0,1.57,1); } else { putR('cyl',DARK,3,0,0,15,11,15,0,0,1.57); for (const q of [-1,1]) { save3(); T3(8,0,q*7); RY(q*.2); put('box',STEEL,13,0,q*2,27,17,9); put('box',STEEL,24,0,q*-4,9,16,8); back3(); } } }}); back3(); },
+  bob(m,t,c,p) {
+    const rec=m.anchorT>0, dead=m.stun>.2&&m.hard;
+
+    treads(m,{
+      len:50,dz:18,col:c.col,slot:STEEL,lamp:c.acc
+    });
+
+    if (rec) for (const x of [-1,1]) for (const z of [-1,1]) {
+      putR('box',c.sub,x*18,7,z*21,
+        19,4,5,0,x*z*.55,0);
+      put('box',c.acc,x*23,2,z*25,9,4,8);
+    }
+
+    up(p,rec?20:24);
+
+    put('cyl',DARK,0,3,0,25,6,25);
+    put('box',c.col,-4,17,0,30,25,29);
+    putR('box',c.col,11,17,0,8,22,28,0,0,.18);
+    put('box',c.sub,-4,31,0,29,5,30);
+    put('box',INK,-19.5,18,0,2,17,23,1);
+
+    for (const y of [12,18,24]) {
+      put('box',STEEL,-20.7,y,0,1.5,2,21,1);
+    }
+
+    bolts(STEEL,16.2,25,[-10,10],2.8);
+
+    // 偏置传感器云台继续缓慢扫描。
+    save3();
+    T3(4,36,-4);
+    RY(Math.sin(t*.8+m.id)*.14);
+    put('box',c.sub,0,0,0,12,8,12);
+    eyes(7,0,3,4,m,t,{white:c.acc});
+    back3();
+
+    seg(STEEL,-12,33,-14,44,9,1.6);
+    put('box',dead?DARK:(m.cd.skill<=0?c.acc:c.sub),
+      16,12,0,2,3,7,dead?1:2);
+
+    for (const k of [-1,1]) {
+      seg(c.sub,-15,23,-18,35,k*9,4.5);
+      putR('cyl',INK,-19,37,k*9,5.5,6,5.5,0,0,.25);
+
+      for (let i=0;i<2;i++) {
+        const q=(t*.7+i*.5+k*.2+9)%1, s=3+q*3;
+        put('sph',STEEL,-20-q*5,40+q*5,k*9,s,s,s,1);
+      }
+    }
+
+    arms(m,t,p,{
+      y:21,z:18,len:8,up:8,c,
+      sh:k=>{
+        putR('box',c.col,-1,4,k*.5,19,18,14,0,0,-.12);
+        put('box',c.sub,0,13,k*.5,18,3,13);
+        bolts(STEEL,9,7,[k*.5],2.7);
+      },
+      hand:k=>{
+        if (k<0) {
+          put('box',c.sub,4,0,0,11,12,11);
+
+          for (const z of [-1,1]) {
+            put('box',STEEL,12,0,z*4.5,13,10,4);
+          }
+
+          put('box',c.col,16,-4,0,7,5,12);
+        } else {
+          const q=m.act&&m.act.d===SHELLSHOT&&m.act.fired?-6:0;
+
+          put('box',c.col,5,0,0,19,20,22);
+          putR('cyl',c.sub,15+q*.25,0,0,19,16,19,0,0,1.57);
+          putR('cyl',STEEL,27+q,0,0,12,22,12,0,0,1.57);
+
+          for (const x of [20,31]) {
+            putR('torus',c.acc,x+q,0,0,17,5,17,0,0,1.57);
+          }
+
+          putR('cyl',c.sub,40+q,0,0,20,8,20,0,0,1.57);
+          putR('cyl',INK,44.2+q,0,0,13,1,13,0,0,1.57,1);
+
+          // 随炮管后坐的双复进杆。
+          for (const z of [-1,1]) {
+            seg(STEEL,3,7,24+q,7,z*7.5,2.2);
+          }
+        }
+      }
+    });
+
+    back3();
+  },
   boing(m,t,c,p){ // 弹簧：圆顶小胖子，踩着两根卡车减震器
     const bo=Math.sin(t*5+m.id)*3+(p.walk?Math.abs(Math.sin(m.walk))*10:0), hp=(m.act&&m.act.hop?42:32)+bo-(p.sq||0)*16; for (const k of [-1,1]) { const x=p.walk?Math.sin(m.walk)*k*11:0, y=p.walk?Math.max(0,Math.cos(m.walk)*k)*9:0; put('box',c.sub,x+3,5+y,k*13,30,9,18); putR('cyl',DARK,x-9,9+y,k*13,16,12,16,1.57,0,0); putR('cyl',STEEL,x-9,9+y,k*13+k*6.4,7,2,7,1.57,0,0); put('cyl',STEEL,x*.5+2,(hp+9+y)/2,k*12,6,hp-y-4,6); for (let i=0;i<5;i++) { const q=(i+.6)/5; put('torus',c.acc,(x+2)*(1-q),11+y+(hp-11-y)*q,k*(13-q*2),17,(hp-y)*.16+5,17); } }
     up(p,hp); put('box',c.sub,0,3,0,24,11,30); put('box',c.col,2,13,0,25,16,27); rail(13,11,0,14); put('dome',c.col,0,19,0,48,46,50); put('cyl',c.sub,0,20,0,50,5,52); put('sph',shade(c.col,.35),-3,39,0,27,6,28,1); for (const k of [-1,1]) { save3(); T3(12,28,k*17); RY(k*.95); put('box',DARK,0,0,0,10,15,10); for (const q of [-1,1]) put('sph','#8df0ff',4.6,q*3.6,0,4,6,6,2); back3(); }
@@ -1149,24 +1474,294 @@ Object.assign(BODY,{
     for (const k of [-1,1]) { put('dome',STEEL,0,29,k*24,29,26,25); put('cyl',c.acc,0,29,k*24,30,3.5,26); knob(c.acc,0,44,k*25,k*0,.9); }
     put('cyl',STEEL,4,43,0,25,21,25); put('dome',STEEL,4,52,0,25,19,25); put('box',INK,13,46,0,9,9,21); for (const k of [-1,1]) { const on=m.stun>.2&&m.hard; putR('box',on?'#8a93b0':'#8df0ff',18.2,46,k*5,2,on?2:5,7,k*-.3,0,0,2); } for (const k of [-1,0,1]) put('box',INK,16.2,38,k*5,1,6,2,1); for (let i=0;i<4;i++) putR('cone',c.acc,1-i*6,64-i*3+Math.sin(t*5+i)*1.2,0,10,17,8,0,0,.5+i*.35);
     const run=(t*(m.act?9:2.2))%1; arms(m,t,p,{y:25,z:27,len:12,up:8,c, sh:()=>0, hand:k=>{ if (k>0) { put('box',c.col,4,0,0,23,21,20); put('box',DARK,4,11.5,0,13,4,12); rail(-4,12,0,10,STEEL); put('box',c.acc,17,0,0,9,23,23); put('box',STEEL,54,0,0,74,6,20); putR('cyl',STEEL,91,0,0,20,6,20,0,0,0); for (const q of [-1,1]) for (let i=0;i<7;i++) putR('cone','#ffffff',24+(i+(q>0?run:1-run))*10,0,q*12.4,7,9,6,q*1.57,0,0); } else { putR('cyl',DARK,13,0,0,40,6,40,0,0,1.57); putR('gear',c.col,17,0,0,32,4,32,0,0,1.57); putR('star','#ffd21f',20,0,0,19,3,19,0,0,1.57); } }}); back3(); },
-  volt(m,t,c,p){ // 电瓶：坦克底盘驮着一块大电瓶，右手是带三根弯钩的放电球
-    treads(m,{len:52,dz:19,col:c.sub,slot:c.acc,lamp:c.acc}); up(p,25); put('cyl',STEEL,0,2,0,21,8,21); put('box',c.sub,0,9,0,32,9,38); put('box',c.col,0,23,0,32,23,37); put('box',c.sub,0,36,0,35,6,40); put('box','#fff6e4',16.4,14.5,0,1.5,6,26); for (const z of [-1,1]) putR('box',c.sub,17.4,14.5,z*6,1.2,2.6,8,.6,0,0,1);
-    eyes(16,26,7.2,12,m,t,{brow:c.sub}); for (const k of [-1,1]) { put('cyl',STEEL,-4,41,k*11,11,7,11); put('cyl',k>0?'#f4362f':'#2f6fe0',-4,46,k*11,15,8,15); } for (const q of [0,1,2]) put('box',c.sub,-17,17+q*7,0,3,3.4,28);
-    const hot=m.cd.skill<=0; arms(m,t,p,{y:25,z:24,len:13,up:8,c, sh:k=>{ put('box',c.col,0,3,k*2,20,19,14); if (k>0) putR('torus','#f4362f',-12,4,2,30,15,30,1.57,0,0); }, hand:k=>{ if (k<0) { hand2(c.col,c.sub,.95); return; } const o=.5+(m.act?.2*Math.sin(t*30):.06*Math.sin(t*3));
-      putR('cyl',c.sub,0,0,0,25,12,25,0,0,1.57); put('sph',c.col,13,0,0,36,36,36); putR('torus',c.acc,9,0,0,42,12,42,0,0,1.57); put('sph','#fff9c2',30,0,0,15,18,18,2); for (let i=0;i<3;i++) { save3(); RX(i*2.094+.5); T3(17,17,0); RZ(o); put('box',STEEL,8,0,0,21,6,7); put('sph',c.sub,19,0,0,9,9,9); RZ(-1.05); putR('cone','#f4f8ff',36,0,0,8,28,8,0,0,-1.75); back3(); }
-      for (let i=0;i<(hot?3:1);i++) { const n=Math.floor(t*13+i*3), q=n*2.4; putR('dia','#fff48a',34+(n%3)*5,Math.sin(q)*12,Math.cos(q)*12,4,17,4,q,0,n,2); } }}); back3(); },
-  bee(m,t,c,p){ // 蜂窝：三个喷气裙托着的胖蜜蜂，右手是一根大蜂针
-    const fl=Math.sin(t*4+m.id)*3+22, run=p.walk?1:0; for (const [x,z] of [[9,-15],[9,15],[-15,0]]) bell(c.col,c.acc,x,fl+5,z,20,t,run,(p.walk?-.35:0)+(x<0?.18:-.12)); up(p,fl+10); put('cyl',c.sub,-1,2,0,24,9,26);
-    put('sph',c.col,-1,15,0,32,26,32); for (const [x,d] of [[-8,29],[3,31.5]]) putR('cyl',c.sub,x,15,0,d*.86,5,d,0,0,1.57); rail(14,12,0,12);
-    put('dome',c.col,3,27,0,42,33,42); put('cyl',c.sub,3,28,0,44,4,44); put('cyl',c.acc,3,33,0,39,4,39); eyes(21,36,7,12,m,t,{nobrow:1}); for (const k of [-1,1]) { seg(c.sub,4,42,9,57,k*8,2.4); put('sph',c.acc,9,59,k*8,6,6,6); save3(); T3(13,33,k*16); RY(k*.9); put('box',DARK,0,0,0,7,11,8); for (const q of [-1,1]) put('sph','#ffb02e',3,q*2.7,0,3.4,4.6,4.6,2); back3(); }
-    for (const [h,w] of [[6,24],[15,30],[24,26]]) putR('cyl','#e09a3c',-25,h,0,w*.75,10,w); for (const [h,z] of [[10,-7],[10,7],[19,0],[19,-11],[19,11]]) putR('cyl',INK,-36,h,z,6,2,6,0,0,1.57,1);
-    const f=Math.sin(t*60)*.45; for (const k of [-1,1]) for (const [x,w] of [[-7,36],[-16,27]]) putR('blob','#d9f5ff',x,31,k*(15+w/2),14,3,w,k*-.5+k*f,0,0); arms(m,t,p,{y:14,z:20,len:12,up:6,c, sh:()=>put('sph',c.sub,0,0,0,11,11,11), hand:k=>{ if (k<0) { hand2(c.col,c.sub,.85); return; } putR('cyl',c.sub,0,0,0,17,12,17,0,0,1.57); putR('cyl',c.col,10,0,0,25,15,25,0,0,1.57); putR('torus',c.acc,18,0,0,29,11,29,0,0,1.57); putR('cone','#eefaff',40,0,0,17,46,17,0,0,-1.57); putR('cone',STEEL,31,0,0,20,22,20,0,0,-1.57); }}); back3(); },
-  crab(m,t,c,p){ // 大钳：夹娃娃机变的螃蟹，右钳大得离谱
-    for (const k of [-1,1]) for (const i of [-1,0,1]) { const q=p.walk?Math.sin(m.walk+i*2+k)*6:0, y=p.walk?Math.max(0,Math.cos(m.walk+i*2+k))*6:0; save3(); T3(i*15+q*.5,20+y*.5,k*25); RX(k*.95); put('box',c.col,0,3,0,10,21,10); put('cyl',STEEL,0,-9,0,6,10,6); back3(); put('sph',c.sub,i*15+q*.7,18+y,k*35,10,10,10); putR('cone',c.sub,i*16+q,8+y,k*37,10,20,10,3.14+k*.12,0,0); }
-    up(p,18); put('blob',c.col,0,11,0,46,27,52); put('box',c.sub,0,0,0,34,8,40); put('box','#fff6e4',21,11,0,5,12,28); for (const k of [-1,0,1]) put('cyl',[c.acc,'#ffd21f','#8dff6a'][k+1],24,13.5,k*9,4,6,6); put('box',INK,23.8,7.5,0,1,2.5,12,1); rail(22,3,0,24); bolts(c.acc,12,23,[-19,19],5);
-    put('box',c.acc,-5,25,0,30,5,36); for (const x of [-18,8]) for (const z of [-16,16]) put('cyl',STEEL,x,35,z,3.5,20,3.5); for (const [x,z,q] of [[-10,-8,'#ffd21f'],[1,7,'#8dff6a'],[-11,8,'#c78bff'],[0,-7,'#ff9ad0']]) put('sph',q,x,32+Math.sin(t*3+x)*.8,z,12,12,12); put('box',c.col,-5,47,0,33,7,39); put('star','#ffd21f',-5,53,0,19,5,19);
-    for (const k of [-1,1]) seg(c.col,17,20,19,34,k*9,5.5); eyes(19,35,9,12.5,m,t,{odd:1,brow:c.sub});
-    const ho=m.act&&m.act.grab&&!m.act.e?.6:m.act&&m.act.e?.1:.3+.06*Math.sin(t*4); arms(m,t,p,{y:18,z:31,len:13,up:11,c, sh:k=>{ put('sph',c.sub,0,0,0,19,19,19); if (k>0) putR('torus',c.acc,-12,2,0,26,15,26,1.57,0,0); }, hand:k=>{ const z=k>0?1.28:.72; S3(z,z,z); putR('cyl',c.sub,0,0,0,19,9,19,0,0,1.57); put('box',c.col,9,0,0,19,19,27); for (const i of [-1,0,1]) putR('cone',STEEL,20,i*5.6,0,5,9,5,0,0,-1.57); for (const q of [-1,1]) { save3(); T3(14,0,q*9); RY(q*ho); put('box',k>0?'#eef3ff':c.col,12,0,q*3,27,17,11); RY(q*-.75); put('box',k>0?'#cfd8ec':c.col,22,0,q*11,23,15,10); putR('cone',k>0?'#ffffff':STEEL,38,0,q*11,13,16,10,0,0,-1.57); put('box',c.acc,13,0,q*8.6,15,9,1.6); for (const i of [0,1,2]) putR('cone',STEEL,6+i*8,0,q*-3.4,6,7,6,q*-1.57,0,0); back3(); } }}); back3(); },
+  volt(m,t,c,p) {
+    const dead=m.stun>.2&&m.hard, hot=m.cd.skill<=0;
+
+    treads(m,{
+      len:50,dz:18,col:c.sub,slot:c.acc,lamp:c.acc
+    });
+
+    up(p,25);
+
+    put('cyl',STEEL,0,2,0,23,7,23);
+    put('box',c.sub,0,8,0,31,8,31);
+    put('box',c.col,0,21,0,30,24,29);
+    put('box',c.sub,0,34,0,32,5,32);
+
+    for (const k of [-1,1]) {
+      put('box',c.sub,0,21,k*13.8,31,26,3);
+      put('box',DARK,-5,37,k*9,9,3,9);
+      put('cyl',STEEL,-5,40,k*9,5,7,5);
+      put('cyl',k>0?c.acc:c.sub,-5,43,k*9,8,4,8);
+    }
+
+    put('box',DARK,15.5,18,0,2,15,24);
+
+    for (const y of [13,18,23]) {
+      put('box',STEEL,16.7,y,0,1.4,2,19,1);
+    }
+
+    eyes(17,30,3,4,m,t,{white:c.acc});
+
+    for (const y of [14,21,28]) {
+      put('box',c.sub,-16.2,y,0,3,3,25);
+    }
+
+    put('box',dead?DARK:(hot?c.acc:c.sub),
+      17,8,0,2,3,8,dead?1:2);
+
+    arms(m,t,p,{
+      y:23,z:16,len:12,up:7,c,
+      sh:k=>{
+        put('box',c.col,-1,3,k*.5,15,17,11);
+        putR('cyl',STEEL,0,3,k*6,8,2,8,1.57,0,0);
+      },
+      hand:k=>{
+        if (k<0) {
+          hand2(c.col,c.sub,.68);
+        } else {
+          const a=.18+
+            (m.act?.10*Math.sin(t*30):.035*Math.sin(t*3));
+
+          putR('cyl',c.sub,-1,0,0,16,10,16,0,0,1.57);
+          put('box',c.col,5,0,0,14,15,17);
+          put('sph',c.sub,14,0,0,20,20,20);
+          putR('torus',c.acc,10,0,0,22,5,22,0,0,1.57);
+
+          put('sph',dead?DARK:(hot?c.acc:STEEL),
+            24,0,0,3,7,7,dead?1:2);
+
+          seg(DARK,-7,7,3,11,-6,2.4);
+          seg(STEEL,3,11,10,10,-6,2);
+
+          // 三瓣带关节的金属电极。
+          for (let i=0;i<3;i++) {
+            save3();
+            RX(i*2.094);
+            T3(9,10.5,0);
+            RZ(a);
+
+            put('box',STEEL,5.5,0,0,11,3,4);
+            putR('cyl',c.sub,10,0,0,5,4,5,1.57,0,0);
+
+            T3(10,0,0);
+            RZ(-.9);
+            putR('cone',STEEL,4.5,0,0,4,11,4,0,0,-1.57);
+
+            back3();
+          }
+
+          for (let i=0;i<(hot?3:1);i++) {
+            const n=Math.floor(t*13+i*3), a=n*2.4;
+
+            putR('dia',dead?DARK:c.acc,
+              29+(n%3)*2,Math.sin(a)*7,Math.cos(a)*7,
+              2.5,10,2.5,a,0,n,dead?1:2);
+          }
+        }
+      }
+    });
+
+    back3();
+  },
+  bee(m,t,c,p) {
+    const dead=m.stun>.2&&m.hard, hot=m.cd.skill<=0;
+    const fl=22+Math.sin(t*4+m.id)*3, run=p.walk?1:0;
+
+    for (const [x,z] of [[9,-15],[9,15],[-14,0]]) {
+      bell(c.col,c.acc,x,fl+10,z,17,t,run,
+        (p.walk?-.25:0)+(x<0?.16:-.1));
+    }
+
+    up(p,fl+10);
+
+    put('box',c.sub,0,2,0,30,9,29);
+    put('box',c.col,0,13,0,29,19,32);
+    putR('box',c.col,14,17,0,7,18,28,0,0,.2);
+
+    for (const k of [-1,1]) {
+      putR('box',c.sub,-1,14,k*16,23,12,3,k*.12,0,0);
+    }
+
+    // 后置无人机舱及四格舱口。
+    put('box',c.col,-12,25,0,23,18,29);
+
+    for (const y of [21,28]) for (const z of [-7,7]) {
+      put('box',INK,-24,y,z,1.5,5,9,1);
+      put('box',dead||!hot?DARK:c.acc,
+        -25,y+3.2,z,1.2,1.1,8,dead||!hot?1:2);
+    }
+
+    for (const y of [9,13,17]) {
+      put('box',INK,18,y,0,1.1,1.8,14,1);
+    }
+
+    bolts(STEEL,18.6,21,[-10,10],2.5);
+
+    put('box',c.sub,11,27,0,11,8,13);
+    eyes(17,28,3,4,m,t,{white:c.acc});
+
+    seg(STEEL,-15,33,-13,37,-6,1.8);
+    put('box',c.acc,-13,37,-6,3,3,3);
+
+    // 四片短稳定鳍，保留高频摆动。
+    const f=Math.sin(t*60)*.12;
+
+    for (const k of [-1,1]) {
+      putR('cyl',STEEL,-8,23,k*16,5,4,5,1.57,0,0);
+
+      for (const x of [-5,-15]) {
+        putR('box',c.sub,x,24,k*22,
+          13,2,12,k*(.18+f),0,0);
+      }
+    }
+
+    arms(m,t,p,{
+      y:12,z:19,len:10,up:6,c,
+      sh:k=>{
+        put('box',c.col,0,2,0,13,12,10);
+        putR('cyl',STEEL,0,2,k*5.4,6,2,6,1.57,0,0);
+      },
+      hand:k=>{
+        if (k<0) {
+          hand2(c.col,c.sub,.65);
+          put('box',c.sub,6,-5,0,17,3,12);
+        } else {
+          putR('cyl',c.sub,0,0,0,17,9,17,0,0,1.57);
+          put('box',c.col,10,0,0,23,15,18);
+          put('box',c.acc,17,0,0,4,17,20);
+
+          for (const z of [-7,7]) {
+            seg(DARK,0,5,16,5,z,4);
+            seg(STEEL,11,5,23,5,z,2.2);
+          }
+
+          putR('cone',STEEL,32,0,0,13,34,13,0,0,-1.57);
+          putR('cone',c.sub,24,0,0,16,15,16,0,0,-1.57);
+
+          for (const x of [5,10]) {
+            put('box',INK,x,8,0,2,1.2,12,1);
+          }
+
+          put('box',dead||!hot?DARK:c.acc,
+            15,8.2,0,3,1.5,7,dead||!hot?1:2);
+        }
+      }
+    });
+
+    back3();
+  },
+  crab(m,t,c,p) {
+    const dead=m.stun>.2&&m.hard, hot=m.cd.skill<=0;
+
+    // 六足：装甲上段、外露液压杆和宽脚掌。
+    for (const k of [-1,1]) for (const i of [-1,0,1]) {
+      const a=m.walk+i*2+k;
+      const q=p.walk?Math.sin(a)*6:0;
+      const lift=p.walk?Math.max(0,Math.cos(a))*5:0;
+      const hx=i*14+q*.35, fx=i*15+q;
+
+      save3();
+      T3(hx,18+lift*.35,k*21);
+      RX(-k*.4);
+      put('box',c.col,0,2,0,10,15,9);
+      put('cyl',STEEL,0,-8,0,4,11,4);
+      back3();
+
+      putR('cyl',c.sub,hx,14+lift*.35,k*25,
+        8,4,8,1.57,0,0);
+      seg(STEEL,hx,14+lift*.35,fx,5+lift,k*24,3);
+      put('box',DARK,fx,3+lift,k*24,16,6,11);
+    }
+
+    up(p,20);
+
+    put('box',c.sub,0,0,0,34,8,32);
+    put('box',c.col,-2,11,0,38,20,35);
+    putR('box',c.col,17,11,0,7,17,30,0,0,.18);
+
+    // 高置液压动力包。
+    put('box',c.sub,-11,28,0,18,25,26);
+    put('box',c.col,-11,42,0,20,5,32);
+
+    for (const z of [-15,15]) {
+      put('cyl',DARK,-8,24,z,5,16,5);
+      put('cyl',STEEL,-8,35,z,2.5,12,2.5);
+    }
+
+    put('box',c.acc,-15,46,-8,7,5,7);
+    seg(STEEL,-17,43,-16,51,7,1.7);
+    put('box',c.acc,-16,51,7,2.6,2.6,2.6);
+
+    put('box',c.sub,11,23,0,9,5,10);
+    put('box',c.col,12,28,0,12,8,14);
+    eyes(18.2,28,3,4,m,t,{white:c.acc});
+
+    for (const y of [7,11,15]) {
+      put('box',INK,21,y,0,1.2,1.8,14,1);
+    }
+
+    bolts(STEEL,20.8,19,[-11,11],2.7);
+
+    put('box',dead||!hot?DARK:c.acc,
+      21,11,11,1.5,8,2,dead||!hot?1:2);
+
+    seg(c.acc,-13,18,-2,15,14,2.8);
+    seg(c.acc,-2,15,6,20,14,2.8);
+
+    const ho=m.act&&m.act.grab&&!m.act.e?.6:
+      m.act&&m.act.e?.1:.3+.06*Math.sin(t*4);
+
+    arms(m,t,p,{
+      y:18,z:19,len:9,up:8,c,
+      sh:k=>{
+        put('box',c.col,-1,1,0,15,15,11);
+        putR('cyl',STEEL,0,1,k*6,8,2,8,1.57,0,0);
+      },
+      hand:k=>{
+        if (k<0) {
+          putR('cyl',c.sub,0,0,0,12,8,12,0,0,1.57);
+          put('box',c.acc,7,0,0,8,11,13);
+
+          for (const q of [-1,1]) {
+            put('box',c.col,13,q*5,0,17,5,12);
+            put('box',STEEL,20,q*3,0,5,7,10);
+          }
+        } else {
+          putR('cyl',c.sub,0,0,0,22,9,22,0,0,1.57);
+          put('box',c.col,6,0,0,20,16,19);
+          put('box',c.acc,5,0,0,4,18,20);
+
+          // 上下钳口围绕 z 轴开合，控制侧向占地。
+          for (const q of [-1,1]) {
+            putR('cyl',STEEL,12,q*6,0,8,21,8,1.57,0,0);
+
+            save3();
+            T3(12,q*6,0);
+            RZ(q*ho);
+
+            put('box',c.sub,9,q,0,20,6,17);
+            putR('box',c.col,24,-q,0,
+              14,6,15,0,0,-q*.35);
+            put('box',STEEL,27,-q*4.5,0,5,7,13);
+
+            back3();
+
+            const jx=12+14*Math.cos(ho);
+            const jy=q*(6+14*Math.sin(ho));
+
+            seg(DARK,1,q*8,jx,jy,7,3.6);
+            seg(STEEL,8,q*9,jx,jy,7,1.8);
+          }
+
+          put('box',dead||!hot?DARK:c.acc,
+            16.2,0,0,1.5,4,8,dead||!hot?1:2);
+        }
+      }
+    });
+
+    back3();
+  },
 });
 // 肩上的副炮：九种样子，跟着开火后坐
 const GUNAT={ fist:[-4,64,-22], zip:[-6,66,-17], mag:[-4,52,-24], bob:[-6,61,-31], boing:[-6,68,-22], drill:[-14,56,-14], saw:[-6,66,-25], volt:[-6,69,-20], bee:[-6,66,-20], crab:[-4,60,-26] };
