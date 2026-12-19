@@ -29,20 +29,21 @@ const RULES = {
   bossAt: 110,           // 头目出现的时间（秒）
   playerToAi: 1,         // 玩家打 AI 的伤害系数
   regen: 0.03,           // 脱战 5 秒后，每秒自动修复的血量比例
-  aiToPlayer: 0.75,       // AI 打玩家的伤害系数
-  aiToAi: 0.25,          // AI 互殴的伤害系数（越低，AI 活得越久）
+  aiToPlayer: 0.68,       // AI 打玩家的伤害系数
+  aiToAi: 0.52,          // AI 互殴的伤害系数（越低，AI 活得越久）
   maxOnPlayer: 1,        // 全程，同时以玩家为战斗目标的 AI 上限
-  calm: 50,              // 开局这么多秒内 AI 不主动找人打，大家先发育
-  brawlAt: 175,          // 这个时间以后 AI 会主动找人打（秒）
-  dropAt: 140,           // 空投时间（秒）
-  rageLeft: 2, rageAt: 270, rageDur: 30,   // 全场狂暴：剩几台或到第几秒触发，持续几秒
+  calm: 83,              // 开局这么多秒内 AI 不主动找人打，大家先发育
+  brawlAt: 133,          // 这个时间以后 AI 会主动找人打（秒）
+  dropAt: 128,           // 空投时间（秒）
+  rageLeft: 2, rageAt: 177, rageDur: 30,   // 全场狂暴：剩几台或到第几秒触发，持续几秒
   rageEnergy: 2, rageKb: 1.5,              // 狂暴时的攒能倍数、击飞倍数
   chipRate: .25,                           // 箱子和小怪掉落里，技能芯片占的比例（其余是部件）
   arm: .65, armBack: 20, armDmg: .75,      // 武器手臂：耐久（占血量上限的比例）、备用手臂几秒送到、断臂时的伤害倍数
   fallDmg: .35, downT: .55,                // 掉下悬崖扣多少血（比例），被击倒后躺多久
-  tempo: .76,                              // 出手快慢：所有轻重攻击的前摇和收招都乘这个数，越小打得越密
-  sp: { atk:6, heavy:14, dodge:15, skill:16, airJump:10 },   // 体力：每个动作消耗多少（满值 100）
-  spRegen: 28, spWait: .45, spWaitEnd: .25,   // 体力：停手这么多秒后开始恢复（决战时更短），每秒回多少
+  tempo: {fist:3.36,zip:2.2,bob:1.23}, // 普攻周期倍率，重击与空击取平方根
+  impact: [[.035,2],[.09,6],[.12,10]], // 轻击、第三下、重击的顿帧秒数和震幅
+  sp: { atk:8, heavy:17, dodge:15, skill:16, airJump:10 },   // 体力：每个动作消耗多少（满值 100）
+  spRegen: 29, spWait: .31, spWaitEnd: .25,   // 体力：停手这么多秒后开始恢复（决战时更短），每秒回多少
   tired: 1.1, tiredRegen: 16, tiredSpeed: .75,   // 透支：体力不够也能打出最后一下，之后过载这么多秒，回体变慢、走得慢、不能连跳
   spDodge: 22, spKd: 20, spArm: 35, spKill: 50,   // 回体：完美闪避、击倒、打断手臂、击杀
   spMax: { zip:105, bob:90 }, spMech: { bob:22 },   // 个别机甲的体力上限、回体速度
@@ -51,20 +52,20 @@ const RULES = {
   giantSize: 2, giantSpeed: .85,           // 巨大化：体型、移速倍数
   // 缩圈：从第 at 秒开始，用 dur 秒缩到半径 r，圈外每秒掉 dps
   zone: [
-    { at: 90,  dur: 40, r: 1750, dps: 12 },
-    { at: 150, dur: 35, r: 1150, dps: 20 },
-    { at: 205, dur: 30, r: 600,  dps: 32 },
-    { at: 255, dur: 20, r: 240,  dps: 50 },
-    { at: 290, dur: 25, r: 20,   dps: 80 },
+    { at: 84,  dur: 22, r: 1750, dps: 12 },
+    { at: 115, dur: 17, r: 1150, dps: 20 },
+    { at: 138, dur: 16, r: 600,  dps: 32 },
+    { at: 159, dur: 14, r: 240,  dps: 50 },
+    { at: 179, dur: 15, r: 20,   dps: 115 },
   ],
 };
 // 底盘：基础属性 + 固有技能
 // pow 伤害倍数，kbRes 越小越难被击飞；col 主色，sub 辅色，acc 点缀色，alt 同款第二台的主色
 const CHASSIS = {
-  fist:  { name:'铁拳', en:'IRON KNUCKLE', tag:'战士',   hp:1150, speed:172, kbRes:0.55, pow:1.04, r:25, skill:'地裂拳',   cd:7,  ult:'百吨连打', desc:'蓄力砸地，把周围的敌人震飞', weak:'手短，追不上人', col:'#f0482f', sub:'#3d4663', acc:'#ffd23f', alt:'#c93a7a' },
-  zip:   { name:'疾影', en:'ZIP SHADOW',   tag:'刺客',   hp:900, speed:210, kbRes:1.05, pow:1.1,    r:20, skill:'残影突袭', cd:5,  ult:'十字风暴', desc:'冲穿敌人，之后出手更快',     weak:'血薄，失误就倒', col:'#19c6d2', sub:'#4a3fa0', acc:'#ff5ca8', alt:'#4f8cff' },
+  fist:  { name:'铁拳', en:'IRON KNUCKLE', tag:'力量型', hp:1200, speed:156, kbRes:.45, pow:1.12, r:25, skill:'冲撞抓投', cd:6, ult:'百吨连打', desc:'短冲抓人，按摇杆方向抛出', weak:'慢，怕被风筝', col:'#f0482f', sub:'#3d4663', acc:'#ffd23f', alt:'#c93a7a' },
+  zip:   { name:'疾影', en:'ZIP SHADOW',   tag:'速度型', hp:940, speed:220, kbRes:1.05, pow:1,    r:20, skill:'残影突袭', cd:5,  ult:'十字风暴', desc:'穿过敌人，短时加快攻速', weak:'血少，怕重击', col:'#19c6d2', sub:'#4a3fa0', acc:'#ff5ca8', alt:'#4f8cff' },
   mag:   { name:'磁暴', en:'MAGNETRON',    tag:'中型',   hp:1000, speed:184, kbRes:0.85, pow:1.04, r:23, skill:'磁场牵引', cd:7,  ult:'极性风暴', desc:'把敌人和掉落物一起吸过来',   weak:'技能空档怕近身', col:'#8b5cf6', sub:'#3a4080', acc:'#b9ff66', alt:'#d05ce0' },
-  bob:   { name:'炮垒', en:'BUNKER BOB',   tag:'炮台', hp:1220, speed:142, kbRes:0.45, pow:1, r:27, skill:'锚定模式', cd:9,  ult:'天降炮雨', desc:'定在原地减伤，普攻变成开炮', weak:'最慢，怕被绕后', col:'#7fb53c', sub:'#3b5040', acc:'#f5a623', alt:'#b0a23a' },
+  bob:   { name:'炮垒', en:'BUNKER BOB',   tag:'远程型', hp:1060, speed:184, kbRes:.78, pow:1, r:27, skill:'蓄力炮', cd:7, ult:'天降炮雨', desc:'蓄力后发射大弹，强力击退', weak:'贴脸炮伤低', col:'#7fb53c', sub:'#3b5040', acc:'#f5a623', alt:'#b0a23a' },
   boing: { name:'弹簧', en:'BOING-BOT',    tag:'轻中型', hp:1000, speed:198, kbRes:1, pow:1.06,    r:21, skill:'弹跳闪避', cd:6,  ult:'疯狂蹦床', desc:'高高跳起，落地砸开敌人',     weak:'落点容易被看穿', col:'#ffb52e', sub:'#2fa877', acc:'#f04f9b', alt:'#ff8a4a' },
   drill: { name:'钻叔', en:'ROCK GRINDER', tag:'重型',   hp:1050, speed:166, kbRes:0.6, pow:1.03, r:25, skill:'地底突袭', cd:8,  ult:'矿井塌方', desc:'钻进地里追人，破土时把人顶飞', weak:'钻地过不了悬崖和高墙', col:'#a8673f', sub:'#4b4658', acc:'#ffd23f', alt:'#8a7a5a' },
   saw:   { name:'锯侠', en:'SAW KNIGHT',   tag:'中重型', hp:1080, speed:174, kbRes:0.7, pow:1.05, r:25, skill:'旋锯斩',   cd:7,  ult:'一刀两断', desc:'边走边转圈锯人；大轮子下水不减速', weak:'转完有空档，怕远程', col:'#3f74d8', sub:'#39405e', acc:'#ff5a4a', alt:'#6a4fd0' },
@@ -72,18 +73,18 @@ const CHASSIS = {
   bee:   { name:'蜂窝', en:'HIVE COURIER', tag:'召唤',   hp:860, speed:204, kbRes:1, pow:1.03, r:20, skill:'放蜂',     cd:13, ult:'倾巢而出', desc:'放出三架小蜂，自动追着人射',   weak:'小蜂回巢后火力弱', col:'#ffcf33', sub:'#2e2a3c', acc:'#ff8a3c', alt:'#ffe9a0' },
   crab:  { name:'大钳', en:'CLAW CRANE',   tag:'擒拿',   hp:1200, speed:170, kbRes:0.5, pow:1.05, r:27, skill:'抓起来扔', cd:8,  ult:'夹娃娃',   desc:'夹住敌人，朝摇杆方向扔出去',   weak:'夹空了会愣一下', col:'#ff7f8f', sub:'#5a3f6e', acc:'#5fe0e8', alt:'#d0607a' },
 };
-// 目前上场的 6 台；另外 4 台的数据都留着，把名字加回这里就能重新上场
-const ROSTER = ['fist','zip','bob','crab','volt','bee'];
+// 每种两台，其他底盘保留
+const ROSTER = ['fist','zip','bob'];
 // 每台机甲的成长路线：[名字, 说明]。trait 天赋，skill 技能强化，ult 绝招强化
 const GROW = {
-  fist: { trait:['铁骨','出重击时不会被打断'],           skill:['余震','地裂拳砸完再震一圈，范围更大'],  ult:['百吨全力','最后一拳更疼，范围更大'] },
-  zip:  { trait:['猎杀','打残血的敌人，伤害加三成'],     skill:['连环突袭','撞到人，冷却马上减半'],      ult:['七重风暴','从冲 5 次变成冲 7 次'] },
-  bob:  { trait:['远程校准','离得越远，炮弹越疼'],       skill:['高爆弹','锚定时的炮弹会炸开一片'],      ult:['炮火覆盖','从 9 发变成 14 发'] },
+  fist: { trait:['铁骨','出重击时不会被打断'],           skill:['重摔','投出后追加一次范围震击'],  ult:['百吨全力','最后一拳更疼，范围更大'] },
+  zip:  { trait:['猎杀','打残血的敌人，伤害加三成'],     skill:['连环突袭','命中机甲，冷却降至两秒'],      ult:['七重风暴','从冲 5 次变成冲 7 次'] },
+  bob:  { trait:['远程校准','超过200距离，炮击机甲增伤20%'], skill:['重炮','蓄力炮伤害和击退提高三成'],      ult:['炮火覆盖','从 9 发变成 14 发'] },
   crab: { trait:['废铁回收','夹住敌人时，自己回血'],     skill:['重摔','扔出去再砸一下，波及旁边的人'],  ult:['特大号爪子','爪子大一圈'] },
   volt: { trait:['静电','每打中 4 下轻击，电麻对方一次'], skill:['高压电','电得更疼，麻得更久'],          ult:['大停电','停电范围更大'] },
   bee:  { trait:['贴身护卫','平时也有一架小蜂跟着开火'], skill:['蜂群','从三架变成五架，射得更快'],      ult:['全员出动','从 12 发变成 18 发'] },
 };
-const SKILL_AI = { drill:[50,240], saw:[0,55], volt:[0,190], bee:[0,280], crab:[0,36], fist:[0,75], zip:[40,150], mag:[20,170], bob:[0,260], boing:[50,190] };   // AI 在多近时用固有技能
+const SKILL_AI = { drill:[50,240], saw:[0,55], volt:[0,190], bee:[0,280], crab:[0,36], fist:[0,158], zip:[40,150], mag:[20,170], bob:[250,380], boing:[50,190] };   // AI 在多近时用固有技能
 // 部件：每一个都改变一种操作
 const SLOTS = ['R','L','G','B','C'];
 const SLOT_NAME = { R:'右臂', L:'左臂', G:'腿部', B:'背包', C:'核心' };
@@ -101,7 +102,7 @@ const BASE = {
   fist:  { R:['活塞巨拳','巨拳','冲刺招 火箭拳'],   L:['机械手','副手','重击'], G:['重型双腿','重腿','站得稳'] },
   zip:   { R:['猎手长爪','长爪','冲刺招 穿心突'],   L:['短爪','副手','重击'],   G:['反关节腿','猎腿','全场最快'] },
   mag:   { R:['三爪电磁铁','磁爪','冲刺招 磁轨弹'], L:['机械手','副手','重击'], G:['磁悬浮底盘','磁浮','下水不减速'] },
-  bob:   { R:['岸防炮臂','炮臂','冲刺招 履带冲撞'], L:['推土钳','土钳','重击'], G:['履带底盘','履带','最难被打飞'] },
+  bob:   { R:['岸防炮臂','炮臂','冲刺招 履带冲撞'], L:['推土钳','土钳','重击'], G:['履带底盘','履带','移动速度中等'] },
   boing: { R:['弹簧拳套','拳套','冲刺招 弹簧飞踢'], L:['小拳套','副手','重击'], G:['减震弹腿','弹腿','能二段跳'] },
   drill: { R:['破岩钻头','钻头','冲刺招 钻头突进'], L:['机械手','副手','重击'], G:['四足活塞腿','四足','站得稳'] },
   saw:   { R:['链锯长枪','链锯','冲刺招 拔刀斩'],   L:['护手','副手','重击'],   G:['双大轮','大轮','下水不减速'] },
@@ -139,7 +140,7 @@ const SLASH = [
   { w:.08, rec:.15, range:72, arc:2.2, dmg:46, kb:100, o:{ lite:1 } },
   { w:.14, rec:.28, range:88, arc:2.7, dmg:92, kb:380, lunge:420, o:{ kd:1, stun:.4 } },
 ];
-const SHELLSHOT = { w:.1, rec:.26, range:0, arc:.2, dmg:0, kb:0 };   // 炮垒锚定时的普攻
+const SHELLSHOT = { w:.2, rec:.8, range:0, arc:.2, dmg:138, kb:155 }; // 常规炮击
 const DASHCUT = { w:.06, rec:.22, range:84, arc:2.4, dmg:95, kb:330, lunge:560 };
 // 野怪：see 多近会发现人，leash 离窝多远就不追了，tough 击退系数（有它就不会被打断），xp 给多少废铁
 const MON = {
@@ -262,6 +263,10 @@ cv.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse' && !e.buttons) { pointerOff(e); return; }   // 鼠标已经松开，但没收到松手事件
   const o = ptrs.get(e.pointerId); if (!o) return; const p = pos(e);
   if (drag && drag.id === e.pointerId) { const x=p.x-o.x, y=p.y-o.y; if (Math.hypot(x,y)>14) drag.on=true; else if (Math.hypot(x,y)<8) drag.on=false; if (drag.on) drag.a=Math.atan2(y,x); const c=cancelAt(); drag.cancel=Math.hypot(p.x-c[0],p.y-c[1])<40; return; }
+  if (G.me&&G.me.ch==='bob'&&(o.k==='atk'||o.k==='skill'&&!G.me.chips[0])&&!drag) {
+    const x=p.x-o.x,y=p.y-o.y; o.angle=Math.hypot(x,y)>14?Math.atan2(y,x):null;
+    if (o.angle!=null) { aimBuf[o.k]=o.angle; const A=G.me.act; if (A&&A.k===o.k&&A.d===SHELLSHOT&&!A.fired) A.a=o.angle; } else aimBuf[o.k]=null;
+  }
   if (!o.joy||!joy) return;
   let dx=p.x-joy.x, dy=p.y-joy.y; const l=Math.hypot(dx,dy), M=46;
   if (l>M) { joy.x += dx-dx/l*M; joy.y += dy-dy/l*M; dx=dx/l*M; dy=dy/l*M; }
@@ -319,13 +324,13 @@ function start(ch, auto){
   buildTerrain(rnd(0,2.1)); buildTerrainMesh(); G.falls=0; G.mfalls=0; G.cmb=null; G.map=false; G.boss=null; G.bits=[]; G.region=-1; G.regT=9; G.chests=CAMPS.map(c=>({...solidNear(c.x,c.y,18),gold:c.gold,prog:0,by:null,open:false,t:0}));
   G.deco=PROPS.filter(o=>o.k==='mesa'||Math.hypot(o.x,o.y)<RULES.arena-40&&flatAt(o.x,o.y,14)&&!(o.k==='cactus'&&(ground(o.x,o.y)>0||G.chests.some(c=>dist(c,o)<130))));
   // 场地障碍：报废轮胎和齿轮堆
-  const rock=(x,y)=>{ const o={x,y,r:rnd(34,56),type:G.rocks.length%3,rot:rnd(0,6)}; if (Math.hypot(x,y)>RULES.arena-90||!flatAt(x,y,70)||ground(x,y)>0||G.chests.some(c=>dist(c,o)<150)||G.rocks.some(q=>dist(q,o)<q.r+o.r+80)) return false; G.rocks.push(o); return true; };
+  const rock=(x,y)=>{ const o={x,y,r:rnd(34,56),type:G.rocks.length%3,rot:rnd(0,6)}; if (Math.hypot(x,y)<355||roads.some(s=>Math.abs((x-s.x)*s.C+(y-s.y)*s.N)<s.hw+60&&Math.abs((y-s.y)*s.C-(x-s.x)*s.N)<(Math.hypot(x,y)>2070?320:150))||Math.hypot(x,y)>RULES.arena-90||!flatAt(x,y,70)||ground(x,y)>0||G.chests.some(c=>dist(c,o)<150)||G.rocks.some(q=>dist(q,o)<q.r+o.r+80)) return false; G.rocks.push(o); return true; };
   for (let i=0;i<14;i++) for (let t=0;t<40;t++) { const a=rnd(0,6.28),d=rnd(230,1080); if (rock(Math.cos(a)*d,Math.sin(a)*d)) break; }
   for (let q=0;q<6;q++) for (let i=0;i<[26,7,8,7,13,4][q];i++) for (let t=0;t<30;t++) { const p=local(q,rnd(-560,600),rnd(-900,900)); if (regionAt(p[0],p[1])===q&&rock(p[0],p[1])) break; }
-  const n=RULES.ai+1, off0=Math.random()*6|0, names=AI_NAMES.slice().sort(()=>Math.random()-.5), kinds=ROSTER.filter(k=>k!==ch).sort(()=>Math.random()-.5);   // 一局里每台机甲不重样
-  for (let i=0;i<n;i++) { const a=ROT0+((i+off0)%6)*1.0472+(i>5?.52:0), {x,y}=solidNear(Math.cos(a)*2230,Math.sin(a)*2230,45);   // 每人从一个区域开始
+  const n=RULES.ai+1, off0=Math.random()*6|0, names=AI_NAMES.slice().sort(()=>Math.random()-.5), kinds=ROSTER.filter(k=>k!==ch).concat(ROSTER).sort(()=>Math.random()-.5);
+  for (let i=0;i<n;i++) { const a=ROT0+((i+off0)%6)*1.0472+[0,0,.072,0,.09,0][(i+off0)%6]+(i>5?.52:0), {x,y}=solidNear(Math.cos(a)*2230,Math.sin(a)*2230,45);   // 每人从一个区域开始
     if (!i) { G.me=newMech(x,y,ch,{color:CHASSIS[ch].col,name:'你',me:true}); if (auto) G.me.ai=newBrain(.75); G.ents.push(G.me); }
-    else { const q=kinds[(i-1)%kinds.length], m=newMech(x,y,q,{color:i>kinds.length?CHASSIS[q].alt:CHASSIS[q].col,name:names[i],ai:newBrain(.2+.5*i/n)}); G.ents.push(m); } }
+    else { const q=kinds[(i-1)%kinds.length], m=newMech(x,y,q,{color:G.ents.some(e=>e.ch===q)?CHASSIS[q].alt:CHASSIS[q].col,name:names[i],ai:newBrain(.2+.5*i/n)}); G.ents.push(m); } }
   const spot=()=>{ for(let t=0;t<60;t++){ const a=rnd(0,6.28),d=Math.sqrt(Math.random())*2480,o={x:Math.cos(a)*d,y:Math.sin(a)*d}; if (flatAt(o.x,o.y,30)&&G.rocks.every(q=>dist(q,o)>q.r+30)&&G.ents.every(q=>dist(q,o)>70)) return o; } return {x:0,y:0}; };
   // 玩家身边固定放两个箱子，一个出部件，一个出技能
   for (let i=0;i<2;i++) { const a=Math.atan2(-G.me.y,-G.me.x)+(i?.5:-.5); const s=solidNear(G.me.x+Math.cos(a)*125,G.me.y+Math.sin(a)*125); addCrate(s.x,s.y); G.ents[G.ents.length-1].give='part'; }
@@ -342,38 +347,55 @@ const alive=()=>G.ents.filter(e=>e.kind==='mech');
 const VOID = -999, DEEP = -420;       // VOID：脚下是悬崖；DEEP：崖底画到多深
 let TER = [], GAPS = [], CAMPS = [], BRIDGE = [], ROT0 = 0, GT = '';      // GAPS：围栏的缺口；GT：上一次 ground() 查到的地面种类
 const local=(i,u,v)=>{ const c=ROT0+i*1.0472, q=1880+u; return [Math.cos(c)*q-Math.sin(c)*v,Math.sin(c)*q+Math.cos(c)*v]; };   // 第 i 个区域里的坐标：u 朝外，v 朝侧面
-const regionAt=(x,y)=>{ if (x*x+y*y<RULES.core*RULES.core) return 6; const a=Math.atan2(y,x)-ROT0+.5236; return Math.floor((a%6.28318+6.28318)%6.28318/1.0472)%6; };
-function buildTerrain(rot){ // 三块相同的区域绕中心转一圈，每局整体随机转个角度
+const regionAt=(x,y)=>{ if (x*x+y*y<RULES.core*RULES.core) return 6; const a=Math.atan2(y-hubY,x-hubX)-ROT0+.5236; return Math.floor((a%6.28318+6.28318)%6.28318/1.0472)%6; };
+const rim=[2570,2580,2460,2520,1960,2050,2490,2550,2590,2440,2540,2500,2300,2530,2590,2550,2540,2500,2180,1770,2150,2530,2430,2590,2580,2490,2570,2480,2340,2460,2530,2580,2560,2550,2400,2510,1910,2250,2500,2540,2580,2470,2510,2590,2470,2180,2520,2560], da=Math.PI*2/rim.length;
+let coast=[],roads=[],hubX=0,hubY=0;
+function offshore(x,y){
+  if(x*x+y*y<1700*1700)return false;
+  const i=Math.floor(((Math.atan2(y,x)-ROT0)/da+96)%48),[a,b]=coast[i],[c,d]=coast[(i+1)%48];
+  return (c-a)*(y-b)<(d-b)*(x-a);
+}
+function buildTerrain(rot){
   TER = []; GAPS = []; CAMPS = []; ROT0 = rot; const P=(r,a)=>[Math.cos(a)*r,Math.sin(a)*r], add=(k,p,o)=>{ const s={k,x:p[0],y:p[1],a:0,h:0,...o}; s.C=Math.cos(s.a); s.N=Math.sin(s.a); s.R=s.r||Math.hypot(s.hw,s.hd)+2; TER.push(s); return s; };
   const ramp=(x,y,a,len,hd,h)=>add('ramp',[x+Math.cos(a)*len/2,y+Math.sin(a)*len/2],{a,hw:len/2,hd,h});
-  add('hi',[0,0],{r:190,h:60});                                                  // 中央高台：决赛圈在这里
-  for (let i=0;i<3;i++) { const t=rot+i*2.0944, p=P(180,t+.524); ramp(p[0],p[1],t+.524,125,50,60);
-    add('void',P(372,t+1.571),{r:74});                                           // 高台脚下的深坑
-    const a=t+.524, q=P(690,a); add('hi',q,{a,hw:125,hd:165,h:60}); for (const s of [-1,1]) ramp(q[0]-Math.sin(a)*s*158,q[1]+Math.cos(a)*s*158,a+s*1.571,125,52,60);
-    add('hi',P(745,a),{a,hw:52,hd:62,h:120});                                    // 二层，只能跳上去
-    add('water',P(645,t+1.571),{r:150}); add('bridge',P(645,t+1.571),{a:t+3.1416,hw:166,hd:34});
-    add('void',P(850,t+1.047),{a:t+1.047,hw:105,hd:42}); GAPS.push(t+1.571); CAMPS.push({x:P(745,a)[0],y:P(745,a)[1]}); }
+  [hubX,hubY]=P(320,rot+.28); coast=rim.map((r,i)=>P(r,rot+i*da)); roads=[];
+  const road=([x,y],[u,v])=>{const a=Math.atan2(v-y,u-x);roads.push({x:(x+u)/2,y:(y+v)/2,a,C:Math.cos(a),N:Math.sin(a),hw:Math.hypot(u-x,v-y)/2+30,hd:65});};
+  const junction=[1790,1580,1510,1850,1640,1780].map((r,i)=>P(r,rot+i*Math.PI/3));
+  for(let i=0;i<6;i++){
+    const a=rot+i*Math.PI/3,b=a+Math.PI/6;
+    road(P(325,a),P(2230,a)); const u=junction[i],v=junction[(i+1)%6]; road(u,v);
+    if(i%2===0){
+      const p=[(u[0]+v[0])/2,(u[1]+v[1])/2];
+      add(i===2?'void':'water',p,{a:b,hw:[280,0,200,0,320][i],hd:104});
+      add('bridge',p,{a:b+Math.PI/2,hw:140,hd:82});
+    }
+  }
+  for(const [deg,r,w] of [[36,510,190],[132,550,240],[217,490,160],[307,530,215]]){
+    const a=rot+deg*Math.PI/180,p=P(r+85,a);
+    add('hi',P(r,a),{a,hw:90,hd:w,h:60}); ramp(...p,a,145,80,60);
+  }
+  for(const [deg,r] of [[14,880],[153,980],[264,830]]){const [x,y]=P(r,rot+deg*Math.PI/180);CAMPS.push({x,y});}                                                                                                                                 
   // 外圈 6 个区域。block：带坡道的高台，sides 里 0 朝外、1 朝侧面、2 朝里、3 朝另一侧
   const c=i=>rot+i*1.0472, block=(i,u,v,hw,hd,sides,h=60)=>{ add('hi',local(i,u,v),{a:c(i),hw,hd,h}); for (const q of sides) { const e=(q%2?hd:hw)-7, d=q<2?1:-1, p=local(i,u+(q%2?0:d*e),v+(q%2?d*e:0)); ramp(p[0],p[1],c(i)+q*1.5708,125,Math.min(60,(q%2?hw:hd)*.8),60); } };
   const camp=(i,u,v,gold)=>{ const p=local(i,u,v); CAMPS.push({x:p[0],y:p[1],gold}); };
   block(0,270,430,70,130,[2]); block(0,-290,-430,130,70,[1]); camp(0,0,0,1); camp(0,330,-470); camp(0,-260,480);                                    // 拆车场：遮挡多
   add('water',local(1,0,0),{r:330}); add('hi',local(1,0,0),{r:125,h:14,base:-30}); for (const q of [0,1.5708]) add('bridge',local(1,0,0),{a:c(1)+q,hw:346,hd:36});
-  add('water',local(1,-330,610),{r:130}); block(1,250,-640,100,100,[1]); camp(1,0,0,1); camp(1,250,-640); camp(1,300,560);                           // 镜湖：湖心岛
-  block(2,0,0,235,330,[0,1,2,3]); for (const q of [-1,1]) add('hi',local(2,0,q*195),{a:c(2),hw:95,hd:80,h:120}); add('void',local(2,-420,-520),{r:90}); camp(2,0,195,1); camp(2,0,-195); camp(2,360,560);   // 风车高地：两层
-  add('void',local(3,0,0),{r:300}); add('hi',local(3,0,0),{r:125,h:14,base:DEEP}); add('bridge',local(3,0,0),{a:c(3)+1.5708,hw:318,hd:38});
-  for (const [u,v,a] of [[-330,570,0],[340,-560,0],[-380,-470,.7]]) add('void',local(3,u,v),{a:c(3)+a,hw:165,hd:44}); { const q=local(3,0,0), a=c(3)+1.5708; BRIDGE=[{x:q[0],y:q[1],R:300,C:Math.cos(a),N:Math.sin(a)}]; } camp(3,0,0,1); camp(3,400,330); camp(3,-60,-640);   // 断崖谷：孤岛，只有一座桥
+  add('water',local(1,-330,610),{r:180}); block(1,70,-520,100,100,[0]); camp(1,0,0,1); camp(1,70,-520); camp(1,300,560);                           // 镜湖：湖心岛
+  block(2,0,0,235,330,[0,1,2,3]); for (const q of [-1,1]) add('hi',local(2,0,q*195),{a:c(2),hw:95,hd:80,h:120}); block(2,-390,-410,90,130,[1,3]); camp(2,0,195,1); camp(2,0,-195); camp(2,190,445);   // 风车高地：两层
+  add('void',local(3,0,0),{r:235}); add('hi',local(3,0,0),{r:125,h:14,base:DEEP}); add('bridge',local(3,0,0),{a:c(3),hw:265,hd:83});
+  for (const [u,v,a] of [[-290,540,.25]]) add('void',local(3,u,v),{a:c(3)+a,hw:165,hd:44}); { const q=local(3,0,0), a=c(3); BRIDGE=[{x:q[0],y:q[1],R:235,C:Math.cos(a),N:Math.sin(a)}]; } camp(3,0,0,1); camp(3,400,330); camp(3,-60,-640);   // 断崖谷：孤岛，只有一座桥
   block(4,290,0,40,230,[0]); block(4,-290,0,40,230,[2]); block(4,0,400,170,40,[1]); block(4,0,-400,170,40,[3]); for (const q of [-1,1]) add('hi',local(4,q*290,130*q),{a:c(4),hw:33,hd:60,h:120}); camp(4,0,0,1); camp(4,430,430); camp(4,-380,-520);   // 兵工厂：围墙院子
-  add('water',local(5,-300,430),{r:125}); add('water',local(5,270,-440),{r:155}); block(5,300,360,115,115,[3]); add('void',local(5,-350,-350),{r:80}); camp(5,0,0,1); camp(5,300,360); camp(5,-120,-620);   // 白盐滩：开阔
+  add('water',local(5,-300,430),{r:125}); add('water',local(5,270,-440),{r:155}); block(5,300,360,115,115,[3]); block(5,-340,610,170,65,[3]); camp(5,0,0,1); camp(5,300,360); camp(5,-120,-620);   // 白盐滩：开阔
 }
 const inShape=(s,x,y)=>{ const dx=x-s.x,dy=y-s.y; if (dx*dx+dy*dy>s.R*s.R) return false; return s.r?true:Math.abs(dx*s.C+dy*s.N)<=s.hw&&Math.abs(dy*s.C-dx*s.N)<=s.hd; };
 function ground(x,y){ // 这个点的地面高度；悬崖返回 VOID
-  if (x*x+y*y>RULES.arena*RULES.arena) { GT='void'; return VOID; }
+  if (offshore(x,y)) { GT='void'; return VOID; }
   let h=0, hole=null, bridge=false; for (const s of TER) { if (!inShape(s,x,y)) continue; if (s.k==='hi') h=Math.max(h,s.h); else if (s.k==='ramp') h=Math.max(h,s.h*(1-((x-s.x)*s.C+(y-s.y)*s.N+s.hw)/(2*s.hw))); else if (s.k==='bridge') bridge=true; else hole=s.k; }
   if (h>0) { GT='hi'; return h; } if (bridge||!hole) { GT='flat'; return 0; } GT=hole; return hole==='void'?VOID:-26;
 }
 const flatAt=(x,y,pad)=>{ for (const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) { const h=ground(x+i*pad,y+j*pad); if (h===VOID||GT==='water') return false; } return true; };
 function solidNear(x,y,pad=30){ for (let i=0;i<90;i++) { const a=i*2.4,r=i*7,p={x:x+Math.cos(a)*r,y:y+Math.sin(a)*r}; if (flatAt(p.x,p.y,pad)) return p; } return {x:0,y:0}; }
-const atGap=a=>GAPS.some(g=>Math.abs(adiff(g,a))<.11);
+const atGap=()=>true;
 const G_ACC = 1500;
 function heightStep(e,dt){ // 撞高墙、踩空、下落、落地。能走能飞的单位每帧都过一遍
   if (e.z===undefined||e.px===undefined) { e.z=Math.max(-26,ground(e.x,e.y)); e.px=e.x; e.py=e.y; e.vz=0; e.air=false; }
@@ -433,7 +455,7 @@ function hit(att,e,dmg,kb,a,o={}){
     }
     if (att&&att.kind==='mech') dmg*= onMe?RULES.aiToPlayer : mine?RULES.playerToAi:RULES.aiToAi;
     if (!onMe&&!mine&&att&&att.kind==='bug') dmg*=.5;
-    if (att&&att.kind==='mech') { e.duelT=att.duelT=G.time; if (grown(att,'trait')) { if (att.ch==='zip'&&e.hp<e.max*.4) dmg*=1.3; if (att.ch==='bob'&&dist(att,e)>200) dmg*=1.3; } }
+    if (att&&att.kind==='mech') { e.duelT=att.duelT=G.time; if (grown(att,'trait')) { if (att.ch==='zip'&&e.hp<e.max*.4) dmg*=1.3; if (att.ch==='bob'&&o.shell&&dist(o.shell,e)>200) dmg*=1.2; } }
     if (att&&att.over>0) dmg*=1.25;
     if (att&&att.kind==='mech') dmg*=CHASSIS[att.ch].pow*(att.jetT>G.time?1.15+.1*lv(att,'G'):1)*(att.noArm?RULES.armDmg:1);
     if (e.anchorT>0) { dmg*=.35; kb*=.1; }
@@ -441,6 +463,7 @@ function hit(att,e,dmg,kb,a,o={}){
   }
   if (e.kind==='mech') { kb*=1+.55*(1-Math.max(0,e.hp)/e.max); if (e.wet&&o.zap) dmg*=1.5; }   // 血越少飞得越远；站在水里怕电
   if (att&&att.kind==='mech') { dmg*=1+RULES.lvDmg*(att.lvl-1); if (e.kind!=='crate') att.fightT=G.time; if (e.kind==='bug') { e.mad=att; e.madT=G.time; } }
+  if (e.kind!=='crate'&&o.shell&&dist(o.shell,e)<70) dmg*=.36;
   dmg=Math.round(dmg); e.hp-=dmg; e.flash=.1;
   let snap=false; if (e.kind==='mech'&&att&&att.kind==='mech'&&!e.noArm&&dmg>0&&e.hp>0&&!o.zone&&!o.soft&&G.time>e.armSafe) { e.arm-=dmg*(kb>=250||o.up||o.kd?2:1)*(att.me||e.me?1:2)/(e.max*RULES.arm); if (e.arm<=0) snap=true; else if (e.me&&e.arm<.3&&!e.armWarn) { e.armWarn=1; text(e.x,e.y-e.r-70,'手臂快断了！','#ffe14d',18); } }   // 重的一下算双倍
   const ctl=e.kind==='mech'&&(o.up||o.kd||o.stun>=.4||kb>=300), guard=e.kind==='mech'&&G.time<e.guardT;
@@ -459,7 +482,7 @@ function hit(att,e,dmg,kb,a,o={}){
   if (near(e)) {
     burst(e.x-Math.cos(a)*e.r*.6,e.y-Math.sin(a)*e.r*.6,o.c||'#fff3b0',kb>300?12:6,kb>300?300:200);
     if (mine||onMe) { text(e.x+rnd(-10,10),e.y-e.r-12,String(dmg),onMe?'#ff5a4d':kb>300?'#ffd21f':'#fff',kb>300?22:16);
-      if (!o.soft) { { const big=kb>300||o.up||o.kd; G.stop=Math.max(G.stop,o.kd?.085:big?.075:.03); if (big||onMe) shakeIt(big?9:2.5); } if (kb>300) pow(e.x,e.y); } sfx(onMe?'hurt':kb>300?'big':'hit'); }
+      if (!o.soft) { { const [stop,shake]=RULES.impact[o.third?1:o.heavy||kb>=300||o.up||o.kd?2:0]; G.stop=Math.max(G.stop,stop); shakeIt(shake); } if (kb>300) pow(e.x,e.y); } sfx(onMe?'hurt':kb>300?'big':'hit'); }
   }
   if (snap&&e.hp>0) breakArm(e,att,a);
   if (o.lite&&!o.zap&&att&&att.ch==='volt'&&e.kind!=='crate'&&e.hp>0&&grown(att,'trait')&&++att.zn>=4) { att.zn=0; G.fx.push({k:'arc',x:att.x,y:att.y,x2:e.x,y2:e.y,h1:(att.z||0)+40,h2:(e.z||0)+30,t:0,life:.25}); hit(att,e,36,0,a,{stun:.5,zap:1,c:'#ffe14d'}); }
@@ -597,7 +620,7 @@ function tryAct(m,k){
   let c=m.down>0||m.kind!=='mech'?0:k==='jump'?(m.air?RULES.sp.airJump:0):(RULES.sp[k]||0);
   if (c) { if (k==='dodge') c=m.air&&m.tum?c*2:m.ch==='zip'?12:c;            // 被打飞时用闪避脱身，双倍体力；疾影闪避更省
     if (own) c=m.ch==='bee'?0:m.ch==='volt'?20:c;                           // 蜂窝放蜂不耗体力；电瓶放电更费
-    if (m.ch==='bob'&&k==='atk'&&(m.anchorT>0||gunAim(m))) c*=.7; }         // 炮垒开炮省体力
+    if (k==='atk') c=m.ch==='zip'?6:m.ch==='bob'?13:m.ch==='fist'?12:c; }
   if (k==='jump'&&m.air&&m.tired>0) return false;
   const over=c>0&&m.sp<c; if (over&&(m.sp<1||m.tired>0)) { if (m.me) G.spWarn=G.time; return false; }
   const ok=tryAct0(m,k); if (ok&&c) { m.sp=Math.max(0,m.sp-c); m.spT=G.time; if (over) { m.tired=RULES.tired; if (m.me) { G.spWarn=G.time; text(m.x,m.y-m.r-52,'过载','#ff9d3c',17); } } } return ok;
@@ -605,6 +628,7 @@ function tryAct(m,k){
 function tryAct0(m,k){
   if (m.down>0) { if ((k==='dodge'||k==='jump')&&m.down<RULES.downT-.15) { m.down=0; m.stun=0; m.hard=false; m.cd.dodge=0; } else return false; k='dodge'; }   // 倒地后按闪避，翻滚起身
   if (k==='skill'&&m.chips[0]) return m.stun>0?false:cast(m,0);
+  const tempo=RULES.tempo[m.ch]||1, pace=Math.sqrt(tempo);
   const A=m.act, busy=A&&!(A.k==='atk'&&A.fired&&k!=='atk');
   if (k==='dodge') {
     if (m.hard&&m.stun>0||m.cd.dodge>0||(A&&(A.k==='dodge'||A.k==='ult'||A.k==='skill'))) return false;
@@ -616,30 +640,34 @@ function tryAct0(m,k){
   if (m.stun>0||busy) return false;
   if (k==='jump') { const aj=m.air; if (aj&&!m.jumps) m.jumps=1; if (m.anchorT>0||aj&&m.tum||aj&&m.jumps>=(m.ch==='boing'?3:2)) return false;   // 人人都能连跳一次，弹簧能连跳两次
     m.act=null; m.tum=false; m.air=true; m.z=(m.z||0)+1; m.vz=RULES.jump*(m.wet?.8:1)*(aj?.88:1); m.jumps=(m.jumps||0)+1; if (aj) { m.airN=Math.max(0,m.airN-2); if (near(m)) G.fx.push({k:'ring',x:m.x,y:m.y,r:34,c:'#ffffff',t:0,life:.25}); } m.squash=.1; if (m.me) G.hint.jump=1; if (near(m)) { sfx('dodge'); burst(m.x,m.y,m.wet?'#bfefff':'#e8c98a',5,120); } return true; }
-  if (m.air&&k==='atk') { if (m.airN>=4) return false; m.airN++; m.tum=false; aim(m,100); m.vz=Math.max(m.vz,150); m.act={k:'atk',t:0,d:AIRJAB,w:AIRJAB.w*(m.me?1:1.5),rec:AIRJAB.rec*RULES.tempo,id:++uid,step:m.airN}; return true; }
+  if (m.air&&k==='atk'&&m.ch!=='bob') { if (m.airN>=4) return false; m.airN++; m.tum=false; aim(m,100); m.vz=Math.max(m.vz,150); m.act={k:'atk',t:0,d:AIRJAB,w:AIRJAB.w*pace,rec:AIRJAB.rec*pace,id:++uid,step:m.airN}; return true; }
   if (m.air&&k==='heavy') { m.tum=false; m.vz=-820; m.act={k:'slam',slam:true,t:0}; if (near(m)) sfx('swing'); return true; }
   if (k==='atk') {
-    if (m.dashT>0&&!m.noArm&&!(m.anchorT>0)) { const D=DASHMOVE[m.ch]; aim(m,D.go||D.cone||D.sweep?210:380); m.dashT=0; m.dashCut=0; if (has(m,'G','jet')) m.jetT=G.time+1.2; m.combo=0; m.comboT=0; m.act={k:'dm',D,t:0,w:D.w*(m.me?1:1.9),dur:(m.me?0:D.w*.9)+D.dur,a:m.face,tk:0,hits:new Set(),armor:D.armor,id:++uid}; if (m.me) { G.hint.dash=1; text(m.x,m.y-m.r-30,D.name,'#8df0ff',19); } return true; }
+    if ((m.ch!=='bob'||m.aimA==null)&&m.dashT>0&&!m.noArm&&!(m.anchorT>0)) { const D=DASHMOVE[m.ch]; aim(m,D.go||D.cone||D.sweep?210:380); m.dashT=0; m.dashCut=0; if (has(m,'G','jet')) m.jetT=G.time+1.2; m.combo=0; m.comboT=0; m.act={k:'dm',D,t:0,w:D.w*(m.me?1:1.9),dur:(m.me?0:D.w*.9)+D.dur,a:m.face,tk:0,hits:new Set(),armor:D.armor,id:++uid}; if (m.me) { G.hint.dash=1; text(m.x,m.y-m.r-30,D.name,'#8df0ff',19); } return true; }
     if (m.comboT<=0) m.combo=0;
     if (gunAim(m)) { const S=SIDEARM[m.ch]; m.ammo-=1; m.face=ang(m,m.gunE); m.act={k:'gun',t:0,w:m.me?.07:.28,dur:(m.me?.3:.5),n:0,id:++uid}; if (m.me) G.hint.gun=1; return true; }
+    if (m.ch==='bob') { aim(m,420); m.combo=m.comboT=0; m.act={k:'atk',t:0,d:SHELLSHOT,w:SHELLSHOT.w*tempo,rec:SHELLSHOT.rec*tempo,a:m.face,id:++uid,step:0}; return true; }
     aim(m,m.dashCut>0?170:has(m,'R','blade')?115:85);
-    const set=has(m,'R','blade')?SLASH:JAB; let d; if (m.anchorT>0) aim(m,420);
-    if (m.anchorT>0) d=SHELLSHOT; else if (m.dashCut>0) { d=DASHCUT; m.dashCut=0; } else { d=set[m.combo%set.length]; }
-    const q=(m.haste>0||m.over>0?.72:1)*RULES.tempo; m.act={k:'atk',t:0,d,w:d.w*q*(m.me?1:1.7),rec:d.rec*q,id:++uid,step:m.combo}; m.combo=(m.combo+1)%set.length; m.comboT=.75; return true;
+    const set=has(m,'R','blade')?SLASH:JAB; let d; if (m.dashCut>0) { d=DASHCUT; m.dashCut=0; } else { d=set[m.combo%set.length]; }
+    const third=m.combo===2&&d!==DASHCUT, power=m.ch==='fist', q=(m.haste>0||m.over>0?.72:1)*tempo;
+    if (d!==DASHCUT) d={...d,dmg:d.dmg*(power?1.75:1),kb:power&&third?640:d.kb,o:{...d.o,third}};
+    m.act={k:'atk',t:0,d,w:d.w*q,rec:d.rec*q,id:++uid,step:m.combo}; m.combo=(m.combo+1)%set.length; m.comboT=(d.w+d.rec)*q+.48; return true;
   }
   if (k==='heavy') {
     const n=m.comboT>0?m.combo:0, sh=has(m,'L','shield'), ham=has(m,'L','hammer'); if (!n&&m.cd.heavy>0&&(sh||ham)) return false; aim(m,130);
+    if (m.ch==='bob'&&!sh&&!ham) { m.act={k:'heavy',t:0,w:.15*pace,rec:.45*pace,armor:true,d:{...HEAVY.blow,range:83,arc:2.2,dmg:90,kb:720},id:++uid}; return true; }
     if (sh&&!n) { m.act={k:'heavy',guard:true,t:0,dur:.85+.1*m.parts.L.lv,shield:true}; m.cd.heavy=2.4; }
     else if (ham&&!n) { m.act={k:'heavy',t:0,w:m.me?.34:.5,rec:.3,hammer:true,id:++uid,armor:true}; m.cd.heavy=2.2; }
-    else { const d=n===1?HEAVY.up:n===2?HEAVY.far:m.hvT>0?HEAVY.blow:HEAVY.solo; m.act={k:'heavy',t:0,d,w:d.w*RULES.tempo*(m.me?1:1.7),rec:d.rec*RULES.tempo,id:++uid,armor:m.ch==='fist'&&grown(m,'trait')}; m.hvT=n||m.hvT>0?0:1; m.combo=0; m.comboT=0; if (m.me&&n) G.hint.fin=1; }
+    else { const d=n===1?HEAVY.up:n===2?HEAVY.far:m.hvT>0?HEAVY.blow:HEAVY.solo; m.act={k:'heavy',t:0,d,w:d.w*pace,rec:d.rec*pace,id:++uid,armor:m.ch==='fist'&&grown(m,'trait')}; m.hvT=n||m.hvT>0?0:1; m.combo=0; m.comboT=0; if (m.me&&n) G.hint.fin=1; }
     return true;
   }
   if (k==='skill') {
     if (m.cd.skill>0) return false; m.cd.skill=CHASSIS[m.ch].cd;
     const mv=Math.hypot(m.inp.x,m.inp.y);
-    if (m.ch==='zip') { aim(m,230); m.act={k:'skill',t:0,dur:.2,dash:true,a:m.face,hits:new Set()}; m.inv=.22; if (near(m)) sfx('dodge'); }
+    if (m.ch==='fist') { aim(m,220); m.act={k:'skill',t:0,w:.16,a:m.face,d:{range:200,arc:.55},grab:true,rush:true,armor:true,id:++uid}; if (near(m)) sfx('swing'); }
+    else if (m.ch==='zip') { aim(m,230); m.act={k:'skill',t:0,dur:.2,dash:true,a:m.face,hits:new Set()}; m.inv=.22; if (near(m)) sfx('dodge'); }
     else if (m.ch==='mag') { m.act={k:'skill',t:0,w:.65,rec:.2,pull:true,armor:true,id:++uid}; if (near(m)) sfx('ult'); }
-    else if (m.ch==='bob') { m.anchorT=3.2; G.fx.push({k:'ring',x:m.x,y:m.y,r:70,c:'#f5a623',t:0,life:.35}); if (near(m)) sfx('big'); }
+    else if (m.ch==='bob') { aim(m,420); m.act={k:'skill',t:0,w:.72,rec:.44,d:SHELLSHOT,a:m.face,id:++uid}; if (near(m)) sfx('warn'); }
     else if (m.ch==='boing') { m.act={k:'skill',t:0,dur:.52,hop:true,a:mv>.2?Math.atan2(m.inp.y,m.inp.x):m.face,sp:370}; m.face=m.act.a; if (near(m)) sfx('dodge'); }
     else if (m.ch==='drill') { aim(m,260); m.act={k:'skill',t:0,dur:.8,burrow:true,a:mv>.2?Math.atan2(m.inp.y,m.inp.x):m.face,sp:330}; m.inv=.2; if (near(m)) { sfx('boom'); burst(m.x,m.y,'#b98552',12,190,1.6); } }
     else if (m.ch==='saw') { m.act={k:'skill',t:0,w:m.me?.14:.45,dur:m.me?1.05:1.35,spin:true,armor:true,id:++uid,tk:0}; if (near(m)) sfx('ult'); }
@@ -656,7 +684,8 @@ function tryAct0(m,k){
     return true;
   }
 }
-function gunAim(m){ // 现在按轻击会不会开炮：拳头够不着、射程里有人、弹匣有货
+function gunAim(m){ m.gunE=null; return null; }
+function unusedGunAim(m){ // 现在按轻击会不会开炮：拳头够不着、射程里有人、弹匣有货
   m.gunE=null; if (m.ammo<1||m.air||m.anchorT>0||m.dashCut>0||m.dashT>0||m.combo>0&&m.comboT>0) return null; const S=SIDEARM[m.ch], near0=(has(m,'R','blade')?82:64)*m.size; let bs=1e9;
   for (const e of G.ents) { if (e===m||e.kind==='crate'&&dist(m,e)-e.r>near0||e.fall>0||e.hp<=0||e.down>0||e.act&&e.act.burrow) continue; const d=dist(m,e)-e.r; if (d<near0) return m.gunE=null; if (d>S.far||e.kind==='crate'||Math.abs((e.z||0)-(m.z||0))>90) continue; const q=d+(e.kind==='bug'?60:0)+Math.abs(adiff(m.face,ang(m,e)))*40; if (q<bs) bs=q,m.gunE=e; }
   return m.gunE; }
@@ -693,14 +722,14 @@ function zapChain(m){ // 电流从最近的敌人开始，一个一个跳过去
     G.fx.push({k:'arc',x:cur.x,y:cur.y,x2:b.x,y2:b.y,h1:(cur.z||0)+36,h2:(b.z||0)+30,t:0,life:.32}); const a=ang(cur,b); cur=b; const H=grown(m,'skill'); hit(m,b,(92-9*i)*(H?1.35:1),70,a,{stun:H?.85:.55,zap:1,c:'#ffe14d'}); }
   if (near(m)) { sfx('parry'); sfx('big'); } if (cur===m) G.fx.push({k:'ring',x:m.x,y:m.y,r:70,c:'#ffe14d',t:0,life:.25}); }
 function grabStep(m,A){ // 夹住 → 举过头顶 → 朝摇杆方向扔
-  if (!A.fired) { if (A.t<A.w) return; A.fired=true; let b=null,bd=72*m.size; for (const e of G.ents) if (e!==m&&e.kind!=='crate'&&level(m,e,80)&&!(e.inv>0)) { const d=dist(m,e)-e.r-m.r*.4; if (d<bd&&Math.abs(adiff(m.face,ang(m,e)))<.95) bd=d,b=e; }
-    if (!b) { A.end=A.t+.4; return; } if (b.tough||b.anchorT>0) { hit(m,b,170,200,m.face,{stun:.4}); A.end=A.t+.25; return; } if (b.act&&b.act.guard) { hit(m,b,10,0,m.face,{}); m.act=null; return; }
-    A.e=b; A.rel=A.t+.42; if (b.kind==='mech'&&grown(m,'trait')) heal(m,m.max*.08); if (near(m)) sfx('hit'); if (m.me) text(b.x,b.y-60,'夹住！','#5fe0e8',21); if (b.me) G.notice={s:'被夹住了！',t:0}; }
+  if (!A.fired) { if (A.t<A.w) return; A.fired=true; let b=null,bd=A.rush?m.r*.6+10:72*m.size; for (const e of G.ents) if (e!==m&&e.kind!=='crate'&&level(m,e,80)&&!(e.inv>0)) { const d=dist(m,e)-e.r-m.r*.4; if (d<bd&&Math.abs(adiff(m.face,ang(m,e)))<.95) bd=d,b=e; }
+    if (!b&&A.rush&&A.t<.44) { A.fired=false; return; } if (!b) { A.end=A.t+.4; return; } if (b.tough||b.anchorT>0) { hit(m,b,170,200,m.face,{stun:.4}); A.end=A.t+.25; return; } if (b.act&&b.act.guard) { hit(m,b,10,0,m.face,{}); m.act=null; return; }
+    A.e=b; A.w=A.t; A.rel=A.t+.42; if (!A.rush&&b.kind==='mech'&&grown(m,'trait')) heal(m,m.max*.08); if (near(m)) sfx('hit'); if (m.me) text(b.x,b.y-60,'夹住！','#5fe0e8',21); if (b.me) G.notice={s:'被夹住了！',t:0}; }
   if (A.end) { if (A.t>=A.end) m.act=null; return; }
   const e=A.e; if (e.hp<=0) { m.act=null; return; } e.act=null; e.stun=Math.max(e.stun,.12); e.hard=true; e.air=true; e.tum=false; e.vz=0; e.kx=e.ky=0; const q=Math.min(1,(A.t-A.w)/.16), tx=m.x+Math.cos(m.face)*(1-q)*(m.r+e.r); e.x=e.px=tx; e.y=e.py=m.y+Math.sin(m.face)*(1-q)*(m.r+e.r); e.z=(m.z||0)+78*m.size*q;
   if (A.t<A.rel) return; const l=Math.hypot(m.inp.x,m.inp.y); let a=l>.2?Math.atan2(m.inp.y,m.inp.x):m.face;
   if (m.ai&&!m.me) for (let i=0;i<8;i++) { const t=i*.785; if (ground(m.x+Math.cos(t)*170,m.y+Math.sin(t)*170)===VOID&&Math.random()<m.ai.s) a=t; }   // 厉害的 AI 会往悬崖里扔
-  m.face=a; m.act=null; e.inv=0; e.jug=0; e.x+=Math.cos(a)*20; e.y+=Math.sin(a)*20; if (near(m)) sfx('swing'); e.z-=34*m.size; hit(m,e,95,1150,a,{up:60,stun:.6}); if (grown(m,'skill')&&e.hp>0) G.eff.push({k:'wave',own:m,e,x:e.x,y:e.y,r:105*m.size,t:.4,w:.4,p:65,up:0,c:'#5fe0e8'}); }
+  m.face=a; m.act=null; e.inv=0; e.jug=0; e.x+=Math.cos(a)*20; e.y+=Math.sin(a)*20; if (near(m)) sfx('swing'); e.z-=34*m.size; hit(m,e,A.rush?155:95,1150,a,{up:60,stun:.6}); if (grown(m,'skill')&&e.hp>0) G.eff.push({k:'wave',own:m,e,x:e.x,y:e.y,r:105*m.size,t:.4,w:.4,p:65,up:0,c:'#5fe0e8'}); }
 const beeNum=m=>m.beeT>0?(grown(m,'skill')?5:3):m.ch==='bee'&&grown(m,'trait')?1:0;
 function beeStep(m,dt){ const N=beeNum(m); if (!N||(m.beeC-=dt)>0) return; m.beeC=N===1?1:N===5?.19:.27; let b=null,bd=330; for (const e of G.ents) if (e!==m&&e.kind!=='crate') { const d=dist(m,e)+(e.kind==='bug'?90:0); if (d<bd) bd=d,b=e; } if (!b) return;
   m.beeN=((m.beeN||0)+1)%N; const q=beeAt(m,m.beeN), a=Math.atan2(b.y-q[1],b.x-q[0]); G.shots.push({x:q[0],y:q[1],a,sp:500,own:m,t:.2,hz:(m.z||0)+46,tz:(b.z||0)+24,dmg:25,kb:40,z:.5,dumb:true,sting:true}); if (near(m)) sfx('tap'); }
@@ -725,8 +754,16 @@ function ultEnd(m,A){
 function runAct(m,dt){
   const A=m.act; if (!A) return; A.t+=dt;
   const go=(a,s)=>{ m.x+=Math.cos(a)*s*dt; m.y+=Math.sin(a)*s*dt; };
-  if (A.k==='atk') {
-    if (!A.fired&&A.t>=A.w) { A.fired=true; if (near(m)) sfx('swing'); if (A.d.lunge) { m.kx+=Math.cos(m.face)*A.d.lunge; m.ky+=Math.sin(m.face)*A.d.lunge; } else { m.kx+=Math.cos(m.face)*110; m.ky+=Math.sin(m.face)*110; } if (A.d===SHELLSHOT) { G.shots.push({x:m.x+Math.cos(m.face)*(m.r+14),y:m.y+Math.sin(m.face)*(m.r+14),a:m.face,sp:520,own:m,t:.2,hz:(m.z||0)+30,dmg:60*lv(m,'R'),z:m.size,dumb:true,...(grown(m,'skill')&&m.ch==='bob'?{boom:70,kb:150,bo:{stun:.3,c:'#ffb01f'}}:{})}); if (near(m)) sfx('boom'); } else cone(m,A.d,lv(m,'R')*(A.d===DASHCUT?lv(m,'G'):1)); }
+  if (A.d===SHELLSHOT) {
+    m.face=A.a;
+    if (!A.fired&&A.t>=A.w) {
+      A.fired=true; const big=A.k==='skill', p=big&&grown(m,'skill')?1.3:1, sp=big?740:650, C=Math.cos(A.a), N=Math.sin(A.a);
+      G.shots.push({x:m.x+C*20,y:m.y+N*20,a:A.a,sp,cap:sp,life:400/sp,t:.2,hz:(m.z||0)+32,own:m,z:(big?2:1)*m.size,dumb:true,shell:{x:m.x,y:m.y},big,dmg:big?235*p:SHELLSHOT.dmg*lv(m,'R'),kb:big?880*p:SHELLSHOT.kb});
+      if (near(m)) sfx('boom');
+    }
+    if (A.t>=A.w+A.rec) m.act=null;
+  } else if (A.k==='atk') {
+    if (!A.fired&&A.t>=A.w) { A.fired=true; if (near(m)) sfx('swing'); if (A.d.lunge) { m.kx+=Math.cos(m.face)*A.d.lunge; m.ky+=Math.sin(m.face)*A.d.lunge; } else { m.kx+=Math.cos(m.face)*110; m.ky+=Math.sin(m.face)*110; } cone(m,A.d,lv(m,'R')*(A.d===DASHCUT?lv(m,'G'):1)); }
     if (A.t>=A.w+A.rec) m.act=null;
   } else if (A.k==='dodge') {
     go(A.a,A.sp); if (A.jet&&(A.tr-=dt)<=0) { A.tr=.045; if (!m.air) G.haz.push({x:m.x,y:m.y,r:19,t:0,life:1.1,own:m,tick:0}); }
@@ -737,7 +774,7 @@ function runAct(m,dt){
     if (A.guard) { if (A.t>=A.dur||A.done&&A.t>.2) m.act=null; return; }
     if (!A.fired&&A.t>=A.w) { A.fired=true;
       if (A.hammer) { const R=(66+6*m.parts.L.lv)*m.size,x=m.x+Math.cos(m.face)*52*m.size,y=m.y+Math.sin(m.face)*52*m.size; G.fx.push({k:'crack',x,y,r:R,c:'#ff5d8f',t:0,life:.5}); if (near(m)) sfx('boom'); if (m.me) shakeIt(8); area(m,x,y,R,140*lv(m,'L'),480,{up:400,stun:.55}); }
-      else { m.kx+=Math.cos(m.face)*200; m.ky+=Math.sin(m.face)*200; cone(m,A.d,lv(m,'L')); } }
+      else { m.kx+=Math.cos(m.face)*200; m.ky+=Math.sin(m.face)*200; cone(m,{...A.d,o:{...A.d.o,heavy:1}},lv(m,'L')); } }
     if (A.t>=A.w+A.rec) m.act=null;
   } else if (A.k==='skill') {
     if (A.pull) { pull(m,250*m.size,190,dt); for (const o of G.loot) { const d=dist(m,o); if (o.t>.3&&d<340&&d>12) { const a=ang(o,m); o.x+=Math.cos(a)*430*dt; o.y+=Math.sin(a)*430*dt; } }
@@ -749,7 +786,7 @@ function runAct(m,dt){
       if (A.t>=A.dur) { m.act=null; m.squash=.2; G.fx.push({k:'crack',x:m.x,y:m.y,r:105*m.size,c:'#ffd23f',t:0,life:.5}); if (near(m)) { sfx('boom'); burst(m.x,m.y,'#b98552',16,260,1.8); } if (m.me) shakeIt(9); area(m,m.x,m.y,100*m.size,120,170,{up:570,stun:.7}); } }
     else if (A.spin) { if (A.t<A.w) return; A.fired=true; if ((A.tk-=dt)<=0) { A.tk=.17; const R=92*m.size; if (near(m)) sfx('swing'); G.fx.push({k:'slash',m,a:m.face+A.t*9,r:R,arc:4.2,c:'#ff8a7a',dir:1,t:0,life:.18,big:false}); area(m,m.x,m.y,R,27,30,{stun:.3,c:'#ffd0c0'}); } if (A.t>=A.dur) { m.act=null; G.fx.push({k:'ring',x:m.x,y:m.y,r:110*m.size,c:'#ff5a4a',t:0,life:.3}); if (near(m)) sfx('big'); area(m,m.x,m.y,100*m.size,70,540,{up:310,stun:.45}); } }
     else if (A.zapc) { if (!A.fired&&A.t>=A.w) { A.fired=true; zapChain(m); } if (A.t>=A.w+A.rec) m.act=null; }
-    else if (A.grab) { grabStep(m,A); }
+    else if (A.grab) { grabStep(m,A); if (A.rush&&!A.fired&&A.t>=A.w) go(A.a,580); }
     else { if (!A.fired&&A.t>=A.w) { A.fired=true; G.fx.push({k:'crack',x:m.x,y:m.y,r:135*m.size,c:'#ffb01f',t:0,life:.6}); if (near(m)) sfx('boom'); if (m.me) shakeIt(11); area(m,m.x,m.y,135*m.size,135,600,{stun:.5}); if (grown(m,'skill')) G.eff.push({k:'wave',own:m,x:m.x,y:m.y,r:215*m.size,t:.32,w:.32,p:70,up:260,c:'#ffb01f'}); } if (A.t>=A.w+A.rec) m.act=null; }
   } else if (A.k==='ult') {
     const mul=m.over>0?1.2:1;
@@ -796,10 +833,11 @@ function playerInput(m,dt){
   let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0), y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
   const l=Math.hypot(x,y); if (l) { x/=l; y/=l; } if (joy) { const q=Math.hypot(joy.dx,joy.dy); x=q>.2?joy.dx/q:0; y=q>.2?joy.dy/q:0; }   // 推一点就是全速
   m.inp.x=x; m.inp.y=y; if (Math.hypot(x,y)>.3) G.hint.moved+=dt;
-  const lightFirst=buf.atk>0&&buf.heavy>0&&order.atk<order.heavy; if (lightFirst&&tryAct(m,'atk')) buf.atk=0;
+  const light=()=>{ m.aimA=buf.atk>0?aimBuf.atk:null; for (const o of ptrs.values()) if (o.k==='atk'&&o.angle!=null) m.aimA=o.angle; const ok=tryAct(m,'atk'); m.aimA=null; return ok; };
+  const lightFirst=buf.atk>0&&buf.heavy>0&&order.atk<order.heavy; if (lightFirst&&light()) buf.atk=0;
   for (const k of ['ult','dodge','jump','skill','heavy']) if (buf[k]>0&&!(k==='heavy'&&lightFirst)) { const a=aimBuf[k], aimed=a!==null&&a!==undefined, ix=m.inp.x, iy=m.inp.y;
     if (aimed) { m.aimA=a; m.inp.x=Math.cos(a); m.inp.y=Math.sin(a); } const ok=tryAct(m,k); m.aimA=null; m.inp.x=ix; m.inp.y=iy; if (ok) { buf[k]=0; aimBuf[k]=null; if (k!=='dodge') buzz(15); } }
-  if ((held.atk||buf.atk>0)&&tryAct(m,'atk')) buf.atk=0;
+  if ((held.atk||buf.atk>0)&&light()) buf.atk=0;
   for (const k in buf) buf[k]=Math.max(0,buf[k]-dt);
 }
 
@@ -822,12 +860,27 @@ function think(m,dt){
     if (g.k==='open') { if (g.c.open) b.goal=null; else if (d>26) { gx=Math.cos(a); gy=Math.sin(a); } }
     else if (g.k==='flee') { gx=-Math.cos(a); gy=-Math.sin(a); if (d<60&&m.cd.dodge<=0&&Math.random()<b.s*dt*4) { m.inp.x=gx; m.inp.y=gy; tryAct(m,'dodge'); } }
     else if (g.k==='fight') {
+      if (m.ch==='bob') {
+        const D=dist(m,T), enemy=T.kind==='mech', [lo,hi]=SKILL_AI.bob, clear=level(m,T,52)&&!G.rocks.some(o=>dist(m,o)<D&&Math.cos(ang(m,o)-a)>0&&Math.abs(Math.sin(ang(m,o)-a)*dist(m,o))<o.r);
+        const dir=!clear&&level(m,T,52)&&D<380?a+b.side*.9:D>hi||!clear?a:D<(enemy?lo:80)?a+Math.PI:null;
+        if (dir!=null) { gx=Math.cos(dir); gy=Math.sin(dir); }
+        if (!m.act&&m.stun<=0&&b.rest<=0&&!(T.down>0)&&!(T.inv>.2)) {
+          m.face=a; m.aimA=a;
+          if ((enemy&&D<100||T.kind==='bug'&&D<70)) { m.inp.x=-Math.cos(a); m.inp.y=-Math.sin(a); if (!enemy||m.cd.dodge>0||Math.random()<.6||!tryAct(m,'dodge')) tryAct(m,'heavy'); }
+          else if (clear&&D<=hi) {
+            const chip=m.chips[0];
+            if (enemy&&m.energy>=100) { m.aimA=null; tryAct(m,'ult'); }
+            else if (!(enemy&&D>=lo&&!chip&&tryAct(m,'skill'))&&!(enemy&&chip&&d<=SKILLS[chip.k].ai[1]&&tryAct(m,'skill'))) tryAct(m,'atk');
+          }
+          m.aimA=null;
+        }
+      } else {
       const reach=T.kind==='mech'&&has(m,'R','blade')?38*m.size:24*m.size;
       if (T.kind==='mech') { // 看到对手抬手时，有概率闪避或格挡
         const A=T.act; if (A&&A.id&&!A.fired&&A.id!==b.seen&&d<80*T.size) { b.seen=A.id; if (Math.random()<b.s*(A.k==='atk'?.4:.85)) { if (!m.chips[0]&&(m.ch==='bob'||m.ch==='boing')&&m.cd.skill<=0&&Math.random()<.5) { m.inp.x=Math.cos(a+b.side*1.8); m.inp.y=Math.sin(a+b.side*1.8); tryAct(m,'skill'); } else if (has(m,'L','shield')&&m.cd.heavy<=0&&Math.random()<.6) { m.face=a; tryAct(m,'heavy'); } else { m.inp.x=Math.cos(a+b.side*1.6); m.inp.y=Math.sin(a+b.side*1.6); tryAct(m,'dodge'); } } }
         for (const i of [0]) { const c=m.chips[i]; if (!c||m.ccd[i]>0||Math.random()>dt*(.8+2*b.s)) continue; const S=SKILLS[c.k]; if (d<S.ai[0]||d>S.ai[1]) continue; m.face=a; m.inp.x=Math.cos(a); m.inp.y=Math.sin(a); if (cast(m,i)) break; }
         if (m.energy>=100&&d<190&&b.rest<.3) { m.face=a; tryAct(m,'ult'); }
-        const sr=SKILL_AI[m.ch]; if (!m.chips[0]&&m.cd.skill<=0&&(m.sp>=50||m.ch==='bee')&&b.rest<=0&&d>=sr[0]&&d<sr[1]*m.size&&(m.ch!=='bob'||hp(m)<.7)&&Math.random()<dt*3) { m.face=a; m.inp.x=Math.cos(a); m.inp.y=Math.sin(a); tryAct(m,'skill'); }
+        const sr=SKILL_AI[m.ch]; if (!m.chips[0]&&m.cd.skill<=0&&(m.sp>=50||m.ch==='bee')&&b.rest<=0&&d>=sr[0]&&d<sr[1]*m.size&&(m.ch==='fist'&&!m.act||Math.random()<dt*3)) { m.face=a; m.inp.x=Math.cos(a); m.inp.y=Math.sin(a); tryAct(m,'skill'); }
         if (m.dashT>0&&!m.act&&m.stun<=0&&d<170&&Math.random()<dt*(3+9*b.s)) { m.face=a; if (tryAct(m,'atk')) b.rest=rnd(.2,.6); }
         if (b.rest<=0&&!m.act&&m.stun<=0&&m.ammo>=1&&d>75&&d<SIDEARM[m.ch].far-25&&Math.random()<dt*(.5+b.s)) { m.face=a; if (gunAim(m)&&tryAct(m,'atk')) b.rest=rnd(.3,.8); }
         if (b.rest<=0&&d>70&&d<190&&m.cd.dodge<=0&&m.sp>=45&&!m.act&&Math.random()<dt*(.2+b.s*.8)) { m.inp.x=Math.cos(a); m.inp.y=Math.sin(a); tryAct(m,'dodge'); }
@@ -837,7 +890,7 @@ function think(m,dt){
       const dz=(T.z||0)-(m.z||0); if (d<reach&&Math.abs(dz)<(T.air?95:50)) { if (b.rest<=0&&!m.act&&m.stun<=0) { m.face=a; if (T.tum&&T.air&&!m.air&&dz>35&&Math.random()<b.s*.6) tryAct(m,'jump'); else if (m.comboT>0&&m.combo>0&&Math.random()<.3+b.s*.35) tryAct(m,'heavy'); else tryAct(m,'atk'); if (m.combo===0) b.rest=T.kind==='mech'?rnd(.35,.95)*(1.35-b.s*.6):.1; } if (b.rest>.15&&T.kind==='mech') { gx=Math.cos(a+b.side*1.9); gy=Math.sin(a+b.side*1.9); } }
       else if (b.rest>.25&&d<90&&T.kind==='mech') { gx=Math.cos(a+b.side*1.5); gy=Math.sin(a+b.side*1.5); }
       else { gx=Math.cos(a); gy=Math.sin(a); }
-    } else { gx=Math.cos(a); gy=Math.sin(a); if (d<16) b.goal=null; if ((b.gt=(b.gt||0)+dt)>1.2) { if (b.gx!==undefined&&Math.hypot(m.x-b.gx,m.y-b.gy)<25) { b.goal=null; b.side*=-1; } b.gt=0; b.gx=m.x; b.gy=m.y; } }
+    } } else { gx=Math.cos(a); gy=Math.sin(a); if (d<16) b.goal=null; if ((b.gt=(b.gt||0)+dt)>1.2) { if (b.gx!==undefined&&Math.hypot(m.x-b.gx,m.y-b.gy)<25) { b.goal=null; b.side*=-1; } b.gt=0; b.gx=m.x; b.gy=m.y; } }
   }
   if (T&&g.k==='fight'&&(T.z||0)-(m.z||0)<-45&&dist(m,T)<m.r+T.r+26) { if (!(b.ofT>0)) { b.ofT=.6; b.ofA=m.face; } gx=Math.cos(b.ofA); gy=Math.sin(b.ofA); }   // 目标就在台子脚下：认准一个方向跳下去
   b.ofT=(b.ofT||0)-dt;
@@ -869,7 +922,7 @@ function chooseGoal(m,b){
   if (AR&&dist(m,AR)<(fd<110?170:800)&&!(b.ban&&G.time<b.banT&&dist(AR,b.ban)<60)) { b.goal={k:'go',x:AR.x,y:AR.y}; return; }   // 先把自己的手臂捡回来
   if (L&&ld<(fd<120?60:420)) { b.goal={k:'go',x:L.x,y:L.y}; return; }
   const geared=SLOTS.filter(s=>m.parts[s]).length, hurt=foe&&m.lastHit===foe&&G.time-m.hurtT<4, sight=hurt?320:G.time<RULES.calm?90:G.time<RULES.brawlAt?(m.lvl+1<foeLv(foe)?120:300):G.time<RULES.brawlAt+30?800:3000;
-  if (foe&&fd<sight) { b.goal={k:'fight',e:foe}; return; }
+  if (foe&&fd<(m.ch==='bob'?Math.max(420,sight):sight)) { b.goal={k:'fight',e:foe}; return; }
   let P=null,pd=1e9; for (const e of G.ents) if (e.kind!=='mech'&&!(e.fall>0)&&inZone(e)) { if (e.tough&&(hp<.55||m.lvl<4||e.type==='boss'&&m.lvl<6)) continue; const d=dist(m,e)*(e.air?.5:e.type==='boss'?.7:1); if (d<pd) pd=d,P=e; }
   let C=null,cd=1000; for (const c of G.chests) if (!c.open&&(!c.gold||m.lvl>=4)&&inZone(c)&&!(b.ban&&G.time<b.banT&&dist(c,b.ban)<60)) { const d=dist(m,c); if (d<cd) cd=d,C=c; }   // 宝箱：先清掉守卫，再开
   if (C&&(!P||pd>cd*.55||dist(P,C)<260)) { let g=null,gd=250; for (const e of G.ents) if (e.kind==='bug'&&dist(e,C)<gd) gd=dist(e,C),g=e; if (!g) { b.goal={k:'open',x:C.x,y:C.y,c:C}; return; } if (!g.tough||hp>.55&&m.lvl>=4) { b.goal={k:'fight',e:g}; return; } }
@@ -924,7 +977,7 @@ function step(dt){
     s.x+=Math.cos(s.a)*s.sp*dt; s.y+=Math.sin(s.a)*s.sp*dt; if (near(s)&&Math.random()<.5) G.parts.push({x:s.x,y:s.y,vx:0,vy:0,r:4,c:'#ffffffaa',t:0,life:.3,rot:0});
     if (s.vh!==undefined) { const g=ground(s.x,s.y); s.vh-=900*dt; s.hz+=s.vh*dt; if (g!==VOID&&s.hz<g+9&&s.vh<0) { s.hz=g+9; if (s.mine) { s.vh=0; s.cap=.01; s.set=(s.set||0)+dt; } else { s.vh=240; if (near(s)) sfx('tap'); } } }   // 弹跳雷和地雷
     if (s.back!==undefined&&s.t>.62) { if (!s.back) { s.back=1; s.seen.clear(); } s.a=ang(s,s.own); s.tz=(s.own.z||0)+30; if (dist(s,s.own)<s.own.r+8||s.own.hp<=0) { G.shots.splice(i,1); continue; } }
-    let dead=s.t>(s.life?s.life+.2:2.2)||ground(s.x,s.y)>s.hz+25||s.vh!==undefined&&s.hz<-200; if (T) s.hz+=((T.z||0)+30-s.hz)*Math.min(1,dt*7); if (s.sting) s.hz+=(s.tz-s.hz)*Math.min(1,dt*5); if (s.t>.12&&!(s.mine&&!(s.set>.25))) for (const e of G.ents) if (e!==s.own&&!(e.fall>0)&&dist(s,e)<e.r+(s.mine?16:8)*s.z&&(!s.gun||!s.mine&&e.kind==='crate'||Math.abs((e.z||0)+26-s.hz)<60&&!(s.mine&&e.kind==='crate'))) { if (s.boom) { dead=true; break; } if (s.seen) { if (s.seen.has(e)) continue; s.seen.add(e); } hit(s.own,e,s.dmg,s.kb||150,s.a,s.orb?{c:'#ffe14d',zap:1,stun:.5}:s.fist?{c:'#ffb01f',up:300,stun:.45}:s.gun?{c:'#ffb01f',lite:1,zap:s.gun==='volt'?1:0}:{c:'#ffb01f',ult:1}); if (s.gun==='bee'&&e.kind==='mech'&&!(e.inv>0)) { e.slowT=1.6; text(e.x,e.y-30,'粘住了','#ffcf33',14); } if (!s.seen) { dead=true; break; } }
+    let dead=s.t>(s.life?s.life+.2:2.2)||ground(s.x,s.y)>s.hz+25||s.vh!==undefined&&s.hz<-200; if (T) s.hz+=((T.z||0)+30-s.hz)*Math.min(1,dt*7); if (s.sting) s.hz+=(s.tz-s.hz)*Math.min(1,dt*5); if ((!s.shell||!dead)&&s.t>.12&&!(s.mine&&!(s.set>.25))) for (const e of G.ents) if (e!==s.own&&!(e.fall>0)&&dist(s,e)<e.r+(s.mine?16:8)*s.z&&(!s.gun||!s.mine&&e.kind==='crate'||Math.abs((e.z||0)+26-s.hz)<60&&!(s.mine&&e.kind==='crate'))) { if (s.shell&&e.kind!=='mech') { area(s.own,s.x,s.y,76,s.dmg,s.kb,{shell:s.shell,stun:.25}); dead=true; break; } if (s.boom) { dead=true; break; } if (s.seen) { if (s.seen.has(e)) continue; s.seen.add(e); } hit(s.own,e,s.dmg,s.kb||150,s.a,s.shell?{shell:s.shell,stun:s.big?.55:.22,c:'#ffb01f'}:s.orb?{c:'#ffe14d',zap:1,stun:.5}:s.fist?{c:'#ffb01f',up:300,stun:.45}:s.gun?{c:'#ffb01f',lite:1,zap:s.gun==='volt'?1:0}:{c:'#ffb01f',ult:1}); if (s.gun==='bee'&&e.kind==='mech'&&!(e.inv>0)) { e.slowT=1.6; text(e.x,e.y-30,'粘住了','#ffcf33',14); } if (!s.seen) { dead=true; break; } }
     for (const o of G.rocks) if (dist(s,o)<o.r) dead=true;
     if (dead&&s.boom&&s.hz>-100) { area(s.own,s.x,s.y,s.boom,s.dmg,s.kb,s.bo||{up:s.mine?380:200,stun:.4,c:'#ffb01f'}); G.fx.push({k:'crack',x:s.x,y:s.y,r:s.boom,c:'#ffb01f',t:0,life:.4}); if (near(s)) sfx('boom'); }
     if (dead) { G.shots.splice(i,1); if (near(s)) { G.fx.push({k:'ring',x:s.x,y:s.y,r:34,c:'#ffb01f',t:0,life:.2}); burst(s.x,s.y,'#ffb01f',5,160); } } }
@@ -985,8 +1038,10 @@ void main(){ float l=length(w), k=K.x, e=K.y; vec3 ink=vec3(.085,.07,.17), c; fl
  if(k>1.5&&k<2.5){ float q=fract(y/46.+.06*sin(w.x*.05+w.y*.04)); c=mix(vec3(.78,.42,.25),vec3(.66,.32,.22),step(.5,q)); c=mix(c,vec3(.93,.6,.34),step(.93,q)); c*=K.z; c=mix(c,vec3(.36,.18,.54),smoothstep(-30.,-300.,y)); if(e<3.) c=ink; gl_FragColor=vec4(c,1.); return; }
  c=vec3(.98,.70,.34); c=mix(c,vec3(1.,.79,.45),step(.6,a)); c=mix(c,vec3(.90,.56,.26),step(a,.34)); c=mix(c,vec3(.80,.45,.22),step(a,.335)*step(.318,a));
  float ck=abs(ns(w/120.+9.)-.5); c=mix(c,vec3(.66,.36,.2),step(ck,.0075)*step(.5,b));
- if(l>1200.+90.*(b-.5)&&k<5.){ float q=floor(mod(atan(w.y,w.x)-rot+.5236+.12*(a-.5)+12.56636,6.28318)/1.0472); vec3 T=q<.5?vec3(.86,.80,.80):q<1.5?vec3(.62,.98,.62):q<2.5?vec3(1.,.86,.50):q<3.5?vec3(.98,.60,.46):q<4.5?vec3(.70,.80,1.):vec3(1.12,1.08,1.); float u=dot(c,vec3(.45,.45,.1))*1.22; c=mix(c,T*u,.8); }
- if(k<.5){ if(l>R) discard; float d=R-l; for(int i=0;i<10;i++){ if(HA[i].z<.5) continue; vec2 p=w-HA[i].xy; float s; if(HB[i].z>.5) s=length(p)-HA[i].z; else { p=vec2(p.x*HB[i].x+p.y*HB[i].y,p.y*HB[i].x-p.x*HB[i].y); vec2 q=abs(p)-HA[i].zw; s=length(max(q,0.))+min(max(q.x,q.y),0.); } if(s<d) d=s; }
+ if(l>1200.+90.*(b-.5)&&k<5.){ float q=floor(mod(atan(w.y-320.*sin(rot+.28),w.x-320.*cos(rot+.28))-rot+.5236+12.56636,6.28318)/1.0472); vec3 T=q<.5?vec3(.86,.80,.80):q<1.5?vec3(.62,.98,.62):q<2.5?vec3(1.,.86,.50):q<3.5?vec3(.98,.60,.46):q<4.5?vec3(.70,.80,1.):vec3(1.12,1.08,1.); float u=dot(c,vec3(.45,.45,.1))*1.22; c=mix(c,T*u,.8); }
+ if(k<.5){ float d=k<-.5?R:e;
+  if(k<-.5)c=mix(vec3(.38,.29,.32),vec3(.56,.42,.35),step(.48,a));
+  if(l<370.){c=mix(vec3(.25,.23,.31),vec3(.38,.34,.39),step(.5,b)); if(abs(l-290.)<16.)c=mix(ink,vec3(1.,.68,.09),step(.5,fract(atan(w.y,w.x)*5.093+l*.015))); if(abs(l-95.)<6.||abs(l-348.)<5.)c=vec3(1.,.9,.61);} for(int i=0;i<10;i++){ if(HA[i].z<.5) continue; vec2 p=w-HA[i].xy; float s; if(HB[i].z>.5) s=length(p)-HA[i].z; else { p=vec2(p.x*HB[i].x+p.y*HB[i].y,p.y*HB[i].x-p.x*HB[i].y); vec2 q=abs(p)-HA[i].zw; s=length(max(q,0.))+min(max(q.x,q.y),0.); } if(s<d) d=s; }
   if(d<0.) discard; if(d<15.) c=mix(c,vec3(1.,.9,.62),.75); if(d<4.) c=ink; }
  else if(k<1.5){ c=vec3(.50,.76,.36); c=mix(c,vec3(.62,.86,.42),step(.58,a)); c=mix(c,vec3(.36,.62,.32),step(a,.36)); if(e<13.) c=mix(c,vec3(.86,.96,.55),.8); if(e<3.5) c=ink; }
  else if(k>6.5){ c=vec3(.98,.82,.36); c=mix(c,vec3(1.,.92,.55),step(.5,fract((w.x+w.y)/44.))); if(e<3.5) c=ink; }
@@ -1061,12 +1116,12 @@ let terB=null, terN=0; const HA=new Float32Array(40), HB=new Float32Array(40);
 function pickHoles(){ // 地面着色器一次只收 10 个坑，每帧挑离镜头最近的
   const L=TER.filter(s=>s.k==='void'||s.k==='water').map(s=>[Math.hypot(s.x-G.cam.x,s.y-G.cam.y)-s.R,s]).sort((a,b)=>a[0]-b[0]); HA.fill(0); for (let i=0;i<Math.min(10,L.length);i++) { const s=L[i][1]; HA.set([s.x,s.y,s.r||s.hw,s.hd||0],i*4); HB.set([s.C,s.N,s.r?1:0,s.k==='void'?1:0],i*4); } }
 function buildTerrainMesh(){ if (!gl) return; const V=[], v=(x,y,z,k,e,s)=>V.push(x,y,z,k,e,s), L=[-.77,.64];
-  const pts=s=>{ if (s.r) return Array.from({length:40},(_,i)=>[s.x+Math.cos(i*.15708)*s.r,s.y+Math.sin(i*.15708)*s.r]); return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[s.x+s.C*i*s.hw-s.N*j*s.hd,s.y+s.N*i*s.hw+s.C*j*s.hd]); };
+  const pts=s=>{ if(s.shore)return coast; if (s.r) return Array.from({length:40},(_,i)=>[s.x+Math.cos(i*.15708)*s.r,s.y+Math.sin(i*.15708)*s.r]); return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[s.x+s.C*i*s.hw-s.N*j*s.hd,s.y+s.N*i*s.hw+s.C*j*s.hd]); };
   const top=(s,h,k)=>{ const p=pts(s); p.forEach((a,i)=>{ const b=p[(i+1)%p.length], d=Math.abs((b[0]-a[0])*(a[1]-s.y)-(a[0]-s.x)*(b[1]-a[1]))/Math.hypot(b[0]-a[0],b[1]-a[1]); v(s.x,h,s.y,k,d,1); v(a[0],h,a[1],k,0,1); v(b[0],h,b[1],k,0,1); }); };
   const wall=(s,h1,h0,inv)=>{ const p=pts(s); p.forEach((a,i)=>{ const b=p[(i+1)%p.length], l=Math.hypot(b[0]-a[0],b[1]-a[1]), n=[(b[1]-a[1])/l*(inv?-1:1),-(b[0]-a[0])/l*(inv?-1:1)], q=.78+.26*(n[0]*L[0]+n[1]*L[1]); for (const [c,h] of [[a,h1],[b,h1],[b,h0],[a,h1],[b,h0],[a,h0]]) v(c[0],h,c[1],2,h1-h,q); }); };
-  const A=RULES.arena+30; for (const [x,y] of [[-A,-A],[A,-A],[A,A],[-A,-A],[A,A],[-A,A]]) v(x,0,y,0,99,1);
+  const island={x:0,y:0,shore:true}; top(island,0,0); for(const s of roads)top(s,.35,-1);
   for (const [x,y] of [[-6000,-6000],[6000,-6000],[6000,6000],[-6000,-6000],[6000,6000],[-6000,6000]]) v(x,DEEP,y,6,99,1);
-  wall({x:0,y:0,r:RULES.arena},0,DEEP);
+  wall(island,0,DEEP);
   for (const s of TER) { if (s.k==='hi') { top(s,s.h,s.h>60?7:1); wall(s,s.h,s.base!==undefined?s.base:s.h>60?60:0); }
     else if (s.k==='ramp') { const p=pts(s), m=[[(p[0][0]+p[3][0])/2,(p[0][1]+p[3][1])/2],[(p[1][0]+p[2][0])/2,(p[1][1]+p[2][1])/2]]; for (const [a,b,c,d] of [[p[0],p[1],m[1],m[0]],[p[3],p[2],m[1],m[0]]]) for (const [q,h,e] of [[a,s.h,0],[b,.5,0],[c,.5,s.hd],[a,s.h,0],[c,.5,s.hd],[d,s.h,s.hd]]) v(q[0],h,q[1],4,e,1); for (const [a,b] of [[p[0],p[1]],[p[3],p[2]]]) { const q=b===p[2]?.95:.72; v(a[0],s.h,a[1],2,0,q); v(b[0],0,b[1],2,0,q); v(a[0],0,a[1],2,s.h,q); } }
     else if (s.k==='bridge') { const p=pts(s), m=[[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2]]; top(s,1,5); wall(s,1,-11); }
@@ -1844,7 +1899,7 @@ function chest3(c,t){ const g=c.gold, C=g?'#ffc21f':'#3f8ef0', D2=g?'#b5542a':'#
 function drawScene(){
   const t=G.time, sh=G.shake*.8, cx=G.cam.x+rnd(-1,1)*sh, cy=G.cam.y+rnd(-1,1)*sh; const far=650*H/390*.92/ZOOM; camera(cx,20+G.cam.z,cy+4,far,.93); begin3();
   const vis=(o,p=0)=>Math.abs(o.x-cx)<far*.376*W/H+50+p+Math.max(0,cy-o.y)*.24*W/H&&o.y-cy<430+p&&cy-o.y<760+p, me=G.me;
-  for (let i=0;i<246;i++) { const a=i/246*6.2832,o={x:Math.cos(a)*(RULES.arena+22),y:Math.sin(a)*(RULES.arena+22)}; if (!vis(o,60)||atGap(a)) continue; save3(); T3(o.x,0,o.y); RY(a); if (i%5===0) { put('torus','#3a3f5c',0,9,0,46,50,46); put('torus','#f4f6fb',0,25,0,44,50,44); put('torus','#3a3f5c',0,41,0,46,50,46); } else { put('box',i%2?'#f4423c':'#fff6e4',0,20,0,20,34,62); put('box',DARK,0,4,0,30,8,56); } back3(); }
+   
   for (const o of G.deco) if (vis(o,200)) { lift(o.k==='mesa'?DEEP:ground(o.x,o.y)); if (o.k==='mesa') { GHI=0; S3(1,2.1,1); } prop3(o); } lift(0); for (const o of G.rocks) if (vis(o,80)) rock3(o);
   for (const e of G.ents) { if (!vis(e,90)&&!(e.fall>0)) continue; const gz=e.kind==='crate'?e.z:ground(e.x,e.y); lift(gz); const ey=e.kind==='crate'?0:(e.z||0)-GH; if (e.kind==='crate') { crate3(e,t); if (e.fall>0) ring(e.x,e.y,50,6,A('#ffd21f',.9)); continue; } if (e.kind==='bug') { save3(); T3(0,ey,0); (e.type==='bug'?bug3:e.type==='gun'?gun3:golem3)(e,t); back3();
       if (e.tele>0&&e.type!=='bug') { const D=MON[e.type]; if (e.type==='gun') strip(e.x,e.y,e.x+Math.cos(e.face)*340,e.y+Math.sin(e.face)*340,9,A('#f42832',.4)); else if (e.type==='boss'&&e.mode==='charge') strip(e.x,e.y,e.x+Math.cos(e.face)*380,e.y+Math.sin(e.face)*380,e.r*2,A('#f42832',.35)); else if (e.mode!=='rain') { disc(e.x,e.y,D.R*(1-e.tele/(e.type==='boss'?1:.85)),A('#f42832',.4)); ring(e.x,e.y,D.R,4,A('#f42832',.95)); } } continue; }
@@ -1947,7 +2002,7 @@ function drawHud(){
   if (G.banner) { const b=G.banner,p=clamp(b.t<0?(b.t+.8)*7:b.t*7,.01,1),y=G.rage>0?102:80; ctx.save(); ctx.globalAlpha=b.t>2?(2.4-b.t)/.4:1; ctx.translate(Math.max(W/2,hx+182+156),y); ctx.scale(.6+.4*p,.6+.4*p); rr(ctx,-146,-31,292,62,16); fs(ctx,'#fffdf4',4); rr(ctx,-138,-24,48,48,11); if (b.up) { fs(ctx,'#ffd21f',0); label(String(b.up),-114,-4,26,INK,'center',0,900); label('级',-114,15,11,INK); } else { fs(ctx,shade(DEF(b.k).color,.55),0); drawPartIcon(ctx,b.k,-114,0,1.05); } label(b.title,-80,-11,18,INK,'left'); label(b.sub,-80,13,13,'#4a5078','left',0,600); ctx.restore(); }
   else if (G.notice) label(G.notice.s,W/2,HY,18,'#fff','center',5);
   else if (m.out) label('离开电磁风暴！往白圈里走',W/2,HY,18,'#ffb0ff','center',5);
-  else if (G.time<100) { const h=G.hint, s=h.moved<.4?(TOUCH?'左手在左半屏拖动走位':'WASD 走位，或按住左半屏拖动'):!h.broke?'按住右下角的拳头，打碎木箱':!h.equip&&!h.chip?'走过去，部件会自动装上':h.chip&&!h.cast?'按发亮的方块按钮，放出新技能'+(TOUCH?'':'（键盘 U）'):!h.chest?'打倒守卫，站到发光的宝箱旁边就能打开':!h.jump?'按跳跃能上高台，也能跳过悬崖':!h.gun?'离敌人远一点按轻击，肩上的副炮会自动瞄准开火':!h.dash?'闪避后马上按轻击，放出这台机甲独有的冲刺招':!h.fin?'轻击后接重击：一下挑空，两下打飞':'先打小怪升级，3 级解锁天赋，再去找人打'; if (s) label(s,W/2,HY,16,'#fff','center',5); }
+  else if (G.time<100) { const h=G.hint, s=h.moved<.4?(TOUCH?'左手在左半屏拖动走位':'WASD 走位，或按住左半屏拖动'):!h.broke?'按住右下角的拳头，打碎木箱':!h.equip&&!h.chip?'走过去，部件会自动装上':h.chip&&!h.cast?'按发亮的方块按钮，放出新技能'+(TOUCH?'':'（键盘 U）'):!h.chest?'打倒守卫，站到发光的宝箱旁边就能打开':!h.jump?'按跳跃能上高台，也能跳过悬崖':G.me.ch==='bob'?'拖动普攻瞄准，贴身时用重击推开':!h.dash?'闪避后马上按轻击，放出这台机甲独有的冲刺招':!h.fin?'轻击后接重击：一下挑空，两下打飞':'先打小怪升级，3 级解锁天赋，再去找人打'; if (s) label(s,W/2,HY,16,'#fff','center',5); }
   const vig=c=>{ ctx.save(); ctx.translate(W/2,H/2); ctx.scale(W/H,1); const g=ctx.createRadialGradient(0,0,H*.36,0,0,H*.72); g.addColorStop(0,`rgba(${c},0)`); g.addColorStop(1,`rgba(${c},${m.out?.6:.4+.15*Math.sin(t*7)})`); ctx.fillStyle=g; ctx.fillRect(-H/2,-H/2,H,H); ctx.restore(); };
   if (m.out) vig('176,58,255'); else if (m.hp/m.max<.3&&m.hp>0) vig('244,40,40'); else if (G.rage>0) vig('255,90,0');
   if (G.rage>0) { rr(ctx,tx-52,42,104,23,10); ctx.fillStyle='#e8321f'; ctx.fill(); label('狂暴 '+Math.ceil(G.rage)+' 秒',tx,54,13,'#fff'); }
@@ -1962,8 +2017,12 @@ function drawHud(){
 }
 function drawMap(mx,my,R,k,ox,oy,full){ // 小地图跟着玩家走，大地图看全场；别的机甲只有离得近才显示
   const X=x=>mx+(x-ox)*k, Y=y=>my+(y-oy)*k; ctx.beginPath(); ctx.arc(mx,my,R+3,0,7); ctx.fillStyle='#1b1f3bee'; ctx.fill(); ctx.save(); ctx.beginPath(); ctx.arc(mx,my,R,0,7); ctx.clip(); ctx.fillStyle='#3a1f5c'; ctx.fillRect(mx-R,my-R,R*2,R*2);
-  for (let i=0;i<6;i++) { const a=ROT0+i*1.0472; ctx.beginPath(); ctx.moveTo(X(0),Y(0)); ctx.arc(X(0),Y(0),RULES.arena*k,a-.53,a+.53); ctx.closePath(); ctx.fillStyle=RCOL[i]; ctx.fill(); } ctx.beginPath(); ctx.arc(X(0),Y(0),RULES.core*k,0,7); ctx.fillStyle='#e6a95a'; ctx.fill();
-  for (const s of [...TER].sort((a,b)=>a.h-b.h)) { if (s.k==='bridge') continue; ctx.save(); ctx.translate(X(s.x),Y(s.y)); ctx.rotate(s.a); ctx.beginPath(); if (s.r) ctx.arc(0,0,s.r*k,0,7); else ctx.rect(-s.hw*k,-s.hd*k,s.hw*2*k,s.hd*2*k); ctx.fillStyle=s.k==='void'?'#3a1f5c':s.k==='water'?'#3fb8ee':s.k==='ramp'?'#b9c46a':s.h>60?'#ffd75a':'#7cc158'; ctx.fill(); ctx.restore(); }
+  ctx.save(); ctx.beginPath(); for(const [x,y] of coast)ctx.lineTo(X(x),Y(y)); ctx.closePath(); ctx.clip();
+  for(let i=0;i<6;i++){const a=ROT0+i*Math.PI/3;ctx.beginPath();ctx.moveTo(X(hubX),Y(hubY));ctx.arc(X(hubX),Y(hubY),3100*k,a-.525,a+.525);ctx.fillStyle=RCOL[i];ctx.fill();}
+  ctx.beginPath();ctx.arc(X(0),Y(0),RULES.core*k,0,7);ctx.fillStyle='#e6a95a';ctx.fill();
+  for(const s of roads){ctx.save();ctx.translate(X(s.x),Y(s.y));ctx.rotate(s.a);ctx.fillStyle='#705350';ctx.fillRect(-s.hw*k,-65*k,2*s.hw*k,130*k);ctx.restore();}
+  ctx.beginPath();ctx.arc(X(0),Y(0),365*k,0,7);ctx.fillStyle='#484052';ctx.fill();ctx.strokeStyle='#ffbf32';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+  for (const s of [...TER].sort((a,b)=>a.h-b.h)) { ctx.save(); ctx.translate(X(s.x),Y(s.y)); ctx.rotate(s.a); ctx.beginPath(); if (s.r) ctx.arc(0,0,s.r*k,0,7); else ctx.rect(-s.hw*k,-s.hd*k,s.hw*2*k,s.hd*2*k); ctx.fillStyle=s.k==='bridge'?'#ffe197':s.k==='void'?'#3a1f5c':s.k==='water'?'#3fb8ee':s.k==='ramp'?'#b9c46a':s.h>60?'#ffd75a':'#7cc158'; ctx.fill(); ctx.restore(); }
   const Z=RULES.zone[G.zi]; if (G.zi>0||G.zone.from!==undefined) { ctx.beginPath(); ctx.rect(mx-R,my-R,R*2,R*2); ctx.arc(X(0),Y(0),Math.max(1,G.zone.r*k),0,7,true); ctx.fillStyle='#7a3bff88'; ctx.fill(); } if (Z) { ctx.beginPath(); ctx.arc(X(0),Y(0),Z.r*k,0,7); ctx.lineWidth=full?2.5:1.5; ctx.strokeStyle='#fff'; ctx.stroke(); }
   const dot=(o,r,c)=>{ ctx.beginPath(); ctx.arc(X(o.x),Y(o.y),r,0,7); ctx.fillStyle=c; ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle=INK; ctx.stroke(); }, u=full?1.5:1;
   for (const c of G.chests) if (!c.open) { const q=(c.gold?3.6:2.6)*u; ctx.beginPath(); ctx.rect(X(c.x)-q,Y(c.y)-q*.8,q*2,q*1.6); ctx.fillStyle=c.gold?'#ffd21f':'#4fa8ff'; ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle=INK; ctx.stroke(); }
@@ -1990,8 +2049,8 @@ function button(b,m,t){
   ctx.beginPath(); ctx.arc(0,0,b.r,0,7); fs(ctx,aimGun?'#ffe9a0':k==='heavy'&&m.comboT>0&&m.combo>0||k==='atk'&&!m.air&&!m.noArm&&(m.dashT>0||m.act&&m.act.k==='dodge')?'#8df0ff':p?'#fffdf4':k==='ult'&&full?'#ffd21f':k==='skill'?shade(m.color,.45):'#c5cde4',3.5); if (p) { ctx.beginPath(); ctx.arc(0,0,b.r-4,0,7); ctx.lineWidth=3; ctx.strokeStyle=PARTS[p.k].color; ctx.stroke(); }
   const s=b.r/30; if (p) drawPartIcon(ctx,p.k,0,-4*s,.82*s); else glyph(k,m.ch,s);
   if (off) { ctx.beginPath(); ctx.moveTo(0,0); const q=k==='ult'?1-m.energy/100:cd; ctx.arc(0,0,b.r-1,-1.57,-1.57-6.283*q,true); ctx.closePath(); ctx.fillStyle='#1b1f3b99'; ctx.fill(); }
-  if (k==='atk') { const S=SIDEARM[m.ch]; for (let i=0;i<S.n;i++) { const a=-2.2+i*.3, q=clamp(m.ammo-i,0,1); ctx.beginPath(); ctx.arc(Math.cos(a)*(b.r+9),Math.sin(a)*(b.r+9),5,0,7); fs(ctx,q>=1?'#ffd21f':'#4a5070',2.5); } }
-  label({atk:aimGun?SIDEARM[m.ch].name:m.air?'空击':!m.noArm&&(m.dashT>0||m.act&&m.act.k==='dodge')?'冲招':'轻击',heavy:m.air?'下砸':m.comboT>0&&m.combo===1?'挑空':m.comboT>0&&m.combo===2?'打飞':has(m,'L','shield')?'举盾':'重击',dodge:'闪避',jump:m.air&&(m.jumps||1)<(m.ch==='boing'?3:2)?'连跳':'跳跃',skill:CHASSIS[m.ch].skill.slice(0,2),ult:'绝招'}[k],0,b.r-7,12,'#fff','center',4); ctx.restore();
+  if (aimGun) { const S=SIDEARM[m.ch]; for (let i=0;i<S.n;i++) { const a=-2.2+i*.3, q=clamp(m.ammo-i,0,1); ctx.beginPath(); ctx.arc(Math.cos(a)*(b.r+9),Math.sin(a)*(b.r+9),5,0,7); fs(ctx,q>=1?'#ffd21f':'#4a5070',2.5); } }
+  label({atk:m.ch==='bob'?'炮击':m.air?'空击':!m.noArm&&(m.dashT>0||m.act&&m.act.k==='dodge')?'冲招':'轻击',heavy:m.air?'下砸':m.comboT>0&&m.combo===1?'挑空':m.comboT>0&&m.combo===2?'打飞':has(m,'L','shield')?'举盾':'重击',dodge:'闪避',jump:m.air&&(m.jumps||1)<(m.ch==='boing'?3:2)?'连跳':'跳跃',skill:CHASSIS[m.ch].skill.slice(0,2),ult:'绝招'}[k],0,b.r-7,12,'#fff','center',4); ctx.restore();
 }
 function glyph(k,ch,s){ ctx.save(); ctx.translate(0,-3*s); ctx.scale(s,s); ctx.lineCap='round'; ctx.lineJoin='round';
   if (k==='atk'||k==='heavy') { rr(ctx,-11,-9,22,18,6); fs(ctx,k==='atk'?'#8f9bb3':'#5d678a'); for (const x of [-4,3]) { ctx.beginPath(); ctx.moveTo(x,-8); ctx.lineTo(x,0); ctx.lineWidth=2.5; ctx.stroke(); } }
@@ -2016,11 +2075,11 @@ function bigTitle(s,x,y,size,c,side){ ctx.save(); ctx.translate(x,y); ctx.rotate
 function drawMenu(){ // 左边看机甲，右边选和看说明，「进场开打」在右手拇指下面
   const C=CHASSIS[G.pick], ks=ROSTER, PW=Math.min(424,W*.53), X=W-SR-PW, cx=(SL+X)/2, oy=(H-390)/2, B=oy+54;
   showroom(G.pick,demoMech(G.pick),{d:({zip:305,boing:345,saw:305,bee:305,crab:290,drill:290}[G.pick]||265)*H/390,y:-.12,x:cx/W*2-1}); bigTitle('废铁机兵',cx,48,48,'#ffd21f','#e8321f'); label('捡到什么，就会什么；打赢谁，就拆谁',cx,88,14,'#fff','center',5);
-  const g=7,w=(PW-g*5)/6; ks.forEach((k,i)=>{ const x=X+i*(w+g),y=oy+10,on=k===G.pick,c=CHASSIS[k]; rr(ctx,x,y-(on?2:0),w,33+(on?3:0),11); fs(ctx,on?'#ffd21f':'#fffdf4',on?4.5:3); const yy=y+17; ctx.beginPath(); ctx.arc(x+w/2-17,yy,7,0,7); fs(ctx,c.col,2.5); label(c.name,x+w/2+10,yy,15,INK); ui.push({x:x-3,y:y-3,w:w+6,h:40,f:()=>{G.pick=k;}}); });
+  const g=7,w=(PW-g*(ks.length-1))/ks.length; ks.forEach((k,i)=>{ const x=X+i*(w+g),y=oy+10,on=k===G.pick,c=CHASSIS[k]; rr(ctx,x,y-(on?2:0),w,33+(on?3:0),11); fs(ctx,on?'#ffd21f':'#fffdf4',on?4.5:3); const yy=y+17; ctx.beginPath(); ctx.arc(x+w/2-17,yy,7,0,7); fs(ctx,c.col,2.5); label(c.name,x+w/2+10,yy,15,INK); ui.push({x:x-3,y:y-3,w:w+6,h:40,f:()=>{G.pick=k;}}); });
   rr(ctx,X,B,PW,216,18); fs(ctx,'#fffdf4',4.5); const L=X+18; label(C.name,L,B+26,24,INK,'left',0,900); label(C.en,L+58,B+28,13,C.col==='#ffb52e'?'#b06a00':shade(C.col,-.2),'left',0,900); const tw=C.tag.length*13+18; rr(ctx,X+PW-14-tw,B+14,tw,24,12); fs(ctx,C.acc,2.5); label(C.tag,X+PW-14-tw/2,B+26.5,13,INK);
   const sw=(PW-36)/3; [['血',C.hp/1250,'#3fae4c'],['速',C.speed/220,'#e8761a'],['力',C.pow/1.15,'#e83a2f']].forEach(([n,p,c],i)=>{ const x=L+i*sw,bw=sw-34; label(n,x,B+60,14,INK,'left'); rr(ctx,x+20,B+54,bw,12,6); ctx.fillStyle='#1b1f3b22'; ctx.fill(); rr(ctx,x+20,B+54,bw*clamp((p-.5)*2,.12,1),12,6); ctx.fillStyle=c; ctx.fill(); });
   const BS=BASE[G.pick], GR=GROW[G.pick], row=(y,a,b,c='#4a4058')=>{ label(a,L,B+y,14,INK,'left',0,900); if (b) label(b,L+116,B+y,13,c,'left',0,600); };
-  row(81,'技能  '+C.skill,C.desc); row(101,'绝招  '+C.ult,'闪避接轻击：'+DASHMOVE[G.pick].name); row(121,'副炮  '+SIDEARM[G.pick].name,SIDEARM[G.pick].desc);
+  row(81,'技能  '+C.skill,C.desc); row(101,'绝招  '+C.ult,'闪避接轻击：'+DASHMOVE[G.pick].name); row(121,'普攻  '+C.tag,{fist:'第三拳击飞',zip:'快速连击',bob:'拖动瞄准，重击推开'}[G.pick]);
   label('配件  '+BS.R[0]+' · '+BS.G[0],L,B+141,14,INK,'left',0,900); label('弱点：'+C.weak,L+PW-36,B+141,12,'#b0322a','right',0,800);
   rr(ctx,X+9,B+152,PW-18,58,11); ctx.fillStyle='#ffe9a0'; ctx.fill(); [[RULES.lvTrait,GR.trait],[RULES.lvSkill,GR.skill],[RULES.lvUlt,GR.ult]].forEach(([n,g],i)=>{ const y=163+i*18; label(n+' 级  '+g[0],L,B+y,13,INK,'left',0,900); label(g[1],L+116,B+y,12.5,'#4a4058','left',0,600); });
   bigBtn(X+PW*.3,oy+280,PW*.7,56,'进场开打',()=>start(G.pick)); rr(ctx,X,oy+280,PW*.3-14,61,16); fs(ctx,'#fffdf4',4); label(save.games?'打了 '+save.games+' 局':'还没开过局',X+(PW*.3-14)/2,oy+300,13,INK); label(save.games?`赢 ${save.wins}，最好第 ${save.best}`:'去试试手',X+(PW*.3-14)/2,oy+322,12,'#5b5a70','center',0,700);
