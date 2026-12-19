@@ -40,9 +40,9 @@ const RULES = {
   chipRate: .25,                           // 箱子和小怪掉落里，技能芯片占的比例（其余是部件）
   arm: .65, armBack: 20, armDmg: .75,      // 武器手臂：耐久（占血量上限的比例）、备用手臂几秒送到、断臂时的伤害倍数
   fallDmg: .35, downT: .55,                // 掉下悬崖扣多少血（比例），被击倒后躺多久
-  tempo: {fist:1.5,zip:1,bob:2.1},
+  tempo: {fist:1,zip:.7,bob:1.4},
   impact: [[.035,2],[.085,6],[.115,10],[.15,14],[.018,2]],
-  sp: { atk:9, heavy:18, dodge:15, skill:16, airJump:10 },
+  sp: { atk:6, heavy:14, dodge:15, skill:16, airJump:10 },
   spRegen: 29, spWait: .31, spWaitEnd: .25,   // 体力：停手这么多秒后开始恢复（决战时更短），每秒回多少
   tired: 1.1, tiredRegen: 16, tiredSpeed: .75,   // 透支：体力不够也能打出最后一下，之后过载这么多秒，回体变慢、走得慢、不能连跳
   spDodge: 22, spKd: 20, spArm: 35, spKill: 50,   // 回体：完美闪避、击倒、打断手臂、击杀
@@ -122,11 +122,11 @@ const SKILLS = {
 };
 const SKILL_KEYS = Object.keys(SKILLS), DEF = k => PARTS[k]||SKILLS[k];
 // 地面轻击四段，重击独立两段
-const JAB=[[.05,.10],[.05,.10],[.06,.11],[.09,.23]];
+const JAB=[[.05,.10],[.05,.10],[.06,.11],[.09,.17]];
 const DAMAGE={fist:[48,52,56,92],zip:[32,35,38,65],bob:[48,52,56,98]};
 const HEAVY=[
-  {w:.18,rec:.30,range:76,arc:2,dmg:95,kb:520,o:{up:300,kd:1,stun:.46,launch:2}},
-  {w:.16,rec:.42,range:96,arc:2.2,dmg:135,kb:790,o:{up:350,kd:1,stun:.55,launch:3}}
+  {w:.14,rec:.22,range:76,arc:2,dmg:95,kb:520,o:{up:300,kd:1,stun:.46,launch:2}},
+  {w:.13,rec:.32,range:96,arc:2.2,dmg:135,kb:790,o:{up:350,kd:1,stun:.55,launch:3}}
 ];
 const AIRJAB = { w:.06, rec:.15, range:64, arc:2.2, dmg:40, kb:70, o:{ lite:1, lift:270 } };
 
@@ -612,7 +612,7 @@ function tryAct(m,k){
   let c=m.down>0||m.kind!=='mech'?0:k==='jump'?(m.air?RULES.sp.airJump:0):(RULES.sp[k]||0);
   if (c) { if (k==='dodge') c=m.air&&m.tum?c*2:m.ch==='zip'?12:c;            // 被打飞时用闪避脱身，双倍体力；疾影闪避更省
     if (own) c=m.ch==='bee'?0:m.ch==='volt'?20:c;                           // 蜂窝放蜂不耗体力；电瓶放电更费
-    if (k==='atk') c=m.ch==='zip'?7:m.ch==='bob'?12:m.ch==='fist'?10:c; }
+    if (k==='atk') c=m.ch==='zip'?4:m.ch==='bob'?7:m.ch==='fist'?6:c; }
   if (k==='jump'&&m.air&&m.tired>0) return false;
   const over=c>0&&m.sp<c; if (over&&(m.sp<1||m.tired>0)) { if (m.me) G.spWarn=G.time; return false; }
   const ok=tryAct0(m,k); if (ok&&c) { m.sp=Math.max(0,m.sp-c); m.spT=G.time; if (over) { m.tired=RULES.tired; if (m.me) { G.spWarn=G.time; text(m.x,m.y-m.r-52,'过载','#ff9d3c',17); } } } return ok;
