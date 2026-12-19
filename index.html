@@ -40,9 +40,9 @@ const RULES = {
   chipRate: .25,                           // 箱子和小怪掉落里，技能芯片占的比例（其余是部件）
   arm: .65, armBack: 20, armDmg: .75,      // 武器手臂：耐久（占血量上限的比例）、备用手臂几秒送到、断臂时的伤害倍数
   fallDmg: .35, downT: .55,                // 掉下悬崖扣多少血（比例），被击倒后躺多久
-  tempo: {fist:3.36,zip:2.2,bob:1.23}, // 普攻周期倍率，重击与空击取平方根
-  impact: [[.035,2],[.09,6],[.12,10]], // 轻击、第三下、重击的顿帧秒数和震幅
-  sp: { atk:8, heavy:17, dodge:15, skill:16, airJump:10 },   // 体力：每个动作消耗多少（满值 100）
+  tempo: {fist:1.5,zip:1,bob:2.1},
+  impact: [[.035,2],[.085,6],[.115,10],[.15,14],[.018,2]],
+  sp: { atk:9, heavy:18, dodge:15, skill:16, airJump:10 },
   spRegen: 29, spWait: .31, spWaitEnd: .25,   // 体力：停手这么多秒后开始恢复（决战时更短），每秒回多少
   tired: 1.1, tiredRegen: 16, tiredSpeed: .75,   // 透支：体力不够也能打出最后一下，之后过载这么多秒，回体变慢、走得慢、不能连跳
   spDodge: 22, spKd: 20, spArm: 35, spKill: 50,   // 回体：完美闪避、击倒、打断手臂、击杀
@@ -89,9 +89,9 @@ const SKILL_AI = { drill:[50,240], saw:[0,55], volt:[0,190], bee:[0,280], crab:[
 const SLOTS = ['R','L','G','B','C'];
 const SLOT_NAME = { R:'右臂', L:'左臂', G:'腿部', B:'背包', C:'核心' };
 const PARTS = {
-  blade:   { slot:'R', name:'光刃臂',   color:'#19d3e6', desc:'普攻变成三段斩，第三段突进' },
-  hammer:  { slot:'L', name:'重锤臂',   color:'#ff5d8f', desc:'重击变成范围砸地，砸晕敌人' },
-  shield:  { slot:'L', name:'能量盾臂', color:'#4f8cff', desc:'重击变成举盾，挡住就弹反' },
+  blade:   { slot:'R', name:'光刃臂',   color:'#19d3e6', desc:'近战四连斩，攻击范围更大' },
+  hammer:  { slot:'L', name:'重锤臂',   color:'#ff5d8f', desc:'两段重击都能范围砸飞' },
+  shield:  { slot:'L', name:'能量盾臂', color:'#4f8cff', desc:'首段重击前摇可举盾弹反' },
   jet:     { slot:'G', name:'喷射腿',   color:'#ff8a1f', desc:'闪避更远、留火焰，冲刺招更疼' },
   missile: { slot:'B', name:'导弹背包', color:'#f4423c', desc:'绝招变成追踪导弹齐射' },
   core:    { slot:'C', name:'超载核心', color:'#b7f532', desc:'攒能更快，绝招后进入超载' },
@@ -121,25 +121,15 @@ const SKILLS = {
   giant:   { name:'巨大化',   color:'#ff7a1a', cd:16, ai:[0,150],  buff:1, desc:'体型和攻击范围翻倍 7 秒' },
 };
 const SKILL_KEYS = Object.keys(SKILLS), DEF = k => PARTS[k]||SKILLS[k];
-// 连段：轻轻轻 = 击倒；轻重 = 挑空；轻轻重 = 打飞；空中重 = 下砸
-// kb 横向击退；o.up 向上打飞的速度；o.kd 击倒；o.stun 硬直
-const JAB = [
-  { w:.09, rec:.16, range:56, arc:1.6, dmg:50, kb:120, o:{ lite:1 } },
-  { w:.09, rec:.17, range:56, arc:1.6, dmg:56, kb:130, o:{ lite:1 } },
-  { w:.13, rec:.27, range:62, arc:1.7, dmg:88, kb:290, o:{ kd:1, stun:.4 } },
+// 地面轻击四段，重击独立两段
+const JAB=[[.05,.10],[.05,.10],[.06,.11],[.09,.23]];
+const DAMAGE={fist:[48,52,56,92],zip:[32,35,38,65],bob:[48,52,56,98]};
+const HEAVY=[
+  {w:.18,rec:.30,range:76,arc:2,dmg:95,kb:520,o:{up:300,kd:1,stun:.46,launch:2}},
+  {w:.16,rec:.42,range:96,arc:2.2,dmg:135,kb:790,o:{up:350,kd:1,stun:.55,launch:3}}
 ];
-const HEAVY = {
-  solo:  { w:.24, rec:.26, range:66, arc:1.6, dmg:82,  kb:250, o:{ stun:.45 } },
-  blow:  { w:.2,  rec:.3,  range:70, arc:1.6, dmg:100, kb:520, o:{ up:330, stun:.5 } },
-  up:    { w:.15, rec:.2,  range:66, arc:1.7, dmg:74,  kb:70,  o:{ up:610, stun:.75 } },
-  far:   { w:.19, rec:.3,  range:72, arc:1.7, dmg:108, kb:760, o:{ up:310, stun:.6 } },
-};
 const AIRJAB = { w:.06, rec:.15, range:64, arc:2.2, dmg:40, kb:70, o:{ lite:1, lift:270 } };
-const SLASH = [
-  { w:.08, rec:.15, range:72, arc:2.2, dmg:46, kb:100, o:{ lite:1 } },
-  { w:.08, rec:.15, range:72, arc:2.2, dmg:46, kb:100, o:{ lite:1 } },
-  { w:.14, rec:.28, range:88, arc:2.7, dmg:92, kb:380, lunge:420, o:{ kd:1, stun:.4 } },
-];
+
 const SHELLSHOT = { w:.2, rec:.8, range:0, arc:.2, dmg:138, kb:155 }; // 常规炮击
 const DASHCUT = { w:.06, rec:.22, range:84, arc:2.4, dmg:95, kb:330, lunge:560 };
 // 野怪：see 多近会发现人，leash 离窝多远就不追了，tough 击退系数（有它就不会被打断），xp 给多少废铁
@@ -212,7 +202,7 @@ let joy = null; const ptrs = new Map(); let ui = [];
 let drag = null;                      // 正在拖着瞄准的技能：{ k, a 方向, on 拖够远了, cancel }
 const aimBuf = {};                    // 松手时记下的瞄准方向，没拖动就是自动瞄准
 const order = {}; let orderN = 0;     // 记下按键先后，连按「轻轻重」时按顺序出招
-function press(k, a=null){ buf[k] = k==='heavy'?.5:.32; aimBuf[k] = a; order[k] = ++orderN; }
+function press(k, a=null){ buf[k] = k==='heavy'?.5:k==='atk'?.4:.32; aimBuf[k] = a; order[k] = ++orderN; }
 const buzz = ms => { if (TOUCH && !muted && navigator.vibrate) try { navigator.vibrate(ms); } catch(_){} };
 function aimable(k){                  // 哪些技能能拖着选方向；其余的一按就放
   const m = G.me, c = k==='skill'?m.chips[0]:null;
@@ -416,7 +406,7 @@ function touchDown(e){ // 落地：被打飞的会摔倒，下砸的会震地
   if (near(e)&&v>250) burst(e.x,e.y,e.wet?'#bfefff':'#e8c98a',e.wet?12:7,170,1.2); e.squash=Math.max(e.squash||0,.13);
   if (e.act&&e.act.slam) { e.act=null; slamLand(e); return; }
   if (!e.tum) return; e.tum=false; e.kx*=.35; e.ky*=.35; if (e.kind==='bug') { e.stun=Math.max(e.stun,.35); return; }
-  e.down=RULES.downT; e.act=null; if (near(e)) sfx('big');
+  e.down=RULES.downT; e.inv=Math.max(e.inv,.08); e.act=null; if (near(e)) sfx('big');
 }
 function ringOut(e){ // 掉下悬崖：扣一大截血，丢一个部件给推他下去的人，再吊回场上
   const K=e.lastHit&&e.lastHit.hp>0&&G.time-e.hurtT<6?e.lastHit:null, s=e.safe&&Math.hypot(e.safe.x,e.safe.y)<Math.max(90,G.zone.r)?e.safe:solidNear(0,0); G.falls=(G.falls||0)+1;
@@ -449,7 +439,7 @@ function hit(att,e,dmg,kb,a,o={}){
     }
     if (e.inv>0) return false;
     const g=e.act;
-    if (g&&g.guard&&!o.zone&&(g.all||Math.abs(adiff(e.face,a+Math.PI))<1.35)) { // 格挡与反击
+    if (g&&(g.guard||g.parry&&!g.fired)&&!o.zone&&(g.all||Math.abs(adiff(e.face,a+Math.PI))<1.35)) { // 格挡与反击
       if (!g.done) { g.done=true; e.inv=.35; counter(e,g); }
       return false;
     }
@@ -468,11 +458,13 @@ function hit(att,e,dmg,kb,a,o={}){
   let snap=false; if (e.kind==='mech'&&att&&att.kind==='mech'&&!e.noArm&&dmg>0&&e.hp>0&&!o.zone&&!o.soft&&G.time>e.armSafe) { e.arm-=dmg*(kb>=250||o.up||o.kd?2:1)*(att.me||e.me?1:2)/(e.max*RULES.arm); if (e.arm<=0) snap=true; else if (e.me&&e.arm<.3&&!e.armWarn) { e.armWarn=1; text(e.x,e.y-e.r-70,'手臂快断了！','#ffe14d',18); } }   // 重的一下算双倍
   const ctl=e.kind==='mech'&&(o.up||o.kd||o.stun>=.4||kb>=300), guard=e.kind==='mech'&&G.time<e.guardT;
   if (ctl&&!guard&&att&&att.kind==='mech'&&o.kd) att.sp=Math.min(att.spMax,att.sp+RULES.spKd);
-  const armor = e.act&&e.act.armor||e.anchorT>0||guard, kr=e.kind==='mech'?CHASSIS[e.ch].kbRes*(armor?.2:1)/e.size:e.kind==='crate'?0:e.tough||1.2;
+  const armor = e.act&&e.act.armor||e.anchorT>0||guard;
+  if (o.launch&&!armor&&e.kind==='mech') e.kx=e.ky=0;
+  const resist=e.kind==='mech'?CHASSIS[e.ch].kbRes/e.size:1, kr=e.kind==='mech'?(armor?resist*.2:o.launch?.88+.12*resist:resist):e.kind==='crate'?0:e.tough||1.2;
   e.kx+=Math.cos(a)*kb*kr; e.ky+=Math.sin(a)*kb*kr;
   if (e.kind!=='crate'&&!armor&&!o.soft&&!e.tough) { const s=o.stun||(o.lite?.36:.16); e.kbT=.5;
     let up=o.up||0; if (!up&&kb>=300) up=Math.min(360,kb*.55); if (o.kd) up=Math.max(up,215);
-    if (up) { e.air=true; e.tum=true; e.vz=up*(.7+.3*Math.min(1.2,kr)); e.z=(e.z||0)+2; } else if (e.air) { e.tum=true; e.vz=Math.max(e.vz,o.lift||190); }
+    if (up) { e.air=true; e.tum=true; e.vz=up*(o.launch?1:.7+.3*Math.min(1.2,kr)); e.z=(e.z||0)+2; } else if (e.air) { e.tum=true; e.vz=Math.max(e.vz,o.lift||190); }
     if (e.air&&e.kind==='mech'&&++e.jug>RULES.jugMax) { e.vz=-500; e.inv=.7; }             // 一次浮空最多挨这么多下，防止无限连
     if (ctl) { if (G.time-e.cc1<RULES.ccGap) { e.guardT=G.time+s+RULES.ccGuard; e.cc1=-9; if (near(e)) G.fx.push({k:'ring',x:e.x,y:e.y,r:e.r+22,c:'#ffe14d',t:0,life:.35}); } else e.cc1=G.time; }   // 短时间被控两次，这次硬直结束后有一小段保护
     if (mine&&up&&near(e)) { const w=o.up>=600?'挑空！':kb>=700?'打飞！':o.kd?'击倒':''; if (w) text(e.x,e.y-e.r-62,w,'#8df0ff',21); }
@@ -482,7 +474,7 @@ function hit(att,e,dmg,kb,a,o={}){
   if (near(e)) {
     burst(e.x-Math.cos(a)*e.r*.6,e.y-Math.sin(a)*e.r*.6,o.c||'#fff3b0',kb>300?12:6,kb>300?300:200);
     if (mine||onMe) { text(e.x+rnd(-10,10),e.y-e.r-12,String(dmg),onMe?'#ff5a4d':kb>300?'#ffd21f':'#fff',kb>300?22:16);
-      if (!o.soft) { { const [stop,shake]=RULES.impact[o.third?1:o.heavy||kb>=300||o.up||o.kd?2:0]; G.stop=Math.max(G.stop,stop); shakeIt(shake); } if (kb>300) pow(e.x,e.y); } sfx(onMe?'hurt':kb>300?'big':'hit'); }
+      if (!o.soft) { { const [stop,shake]=RULES.impact[o.launch||(o.lite&&o.stun?4:o.heavy||kb>=300||o.up||o.kd?2:0)]; G.stop=Math.max(G.stop,stop); shakeIt(shake); } if (kb>300) pow(e.x,e.y); } sfx(onMe?'hurt':kb>300?'big':'hit'); }
   }
   if (snap&&e.hp>0) breakArm(e,att,a);
   if (o.lite&&!o.zap&&att&&att.ch==='volt'&&e.kind!=='crate'&&e.hp>0&&grown(att,'trait')&&++att.zn>=4) { att.zn=0; G.fx.push({k:'arc',x:att.x,y:att.y,x2:e.x,y2:e.y,h1:(att.z||0)+40,h2:(e.z||0)+30,t:0,life:.25}); hit(att,e,36,0,a,{stun:.5,zap:1,c:'#ffe14d'}); }
@@ -620,7 +612,7 @@ function tryAct(m,k){
   let c=m.down>0||m.kind!=='mech'?0:k==='jump'?(m.air?RULES.sp.airJump:0):(RULES.sp[k]||0);
   if (c) { if (k==='dodge') c=m.air&&m.tum?c*2:m.ch==='zip'?12:c;            // 被打飞时用闪避脱身，双倍体力；疾影闪避更省
     if (own) c=m.ch==='bee'?0:m.ch==='volt'?20:c;                           // 蜂窝放蜂不耗体力；电瓶放电更费
-    if (k==='atk') c=m.ch==='zip'?6:m.ch==='bob'?13:m.ch==='fist'?12:c; }
+    if (k==='atk') c=m.ch==='zip'?7:m.ch==='bob'?12:m.ch==='fist'?10:c; }
   if (k==='jump'&&m.air&&m.tired>0) return false;
   const over=c>0&&m.sp<c; if (over&&(m.sp<1||m.tired>0)) { if (m.me) G.spWarn=G.time; return false; }
   const ok=tryAct0(m,k); if (ok&&c) { m.sp=Math.max(0,m.sp-c); m.spT=G.time; if (over) { m.tired=RULES.tired; if (m.me) { G.spWarn=G.time; text(m.x,m.y-m.r-52,'过载','#ff9d3c',17); } } } return ok;
@@ -628,8 +620,8 @@ function tryAct(m,k){
 function tryAct0(m,k){
   if (m.down>0) { if ((k==='dodge'||k==='jump')&&m.down<RULES.downT-.15) { m.down=0; m.stun=0; m.hard=false; m.cd.dodge=0; } else return false; k='dodge'; }   // 倒地后按闪避，翻滚起身
   if (k==='skill'&&m.chips[0]) return m.stun>0?false:cast(m,0);
-  const tempo=RULES.tempo[m.ch]||1, pace=Math.sqrt(tempo);
-  const A=m.act, busy=A&&!(A.k==='atk'&&A.fired&&k!=='atk');
+  const tempo=RULES.tempo[m.ch]||1, pace=Math.sqrt(({fist:3.36,zip:2.2,bob:1.23})[m.ch]||1);
+  const A=m.act, chain=k==='heavy'&&A?.k==='heavy'&&A.fired&&m.hvT>0&&A.t>=A.w+.05, busy=A&&!chain&&!(A.k==='atk'&&A.fired&&k!=='atk');
   if (k==='dodge') {
     if (m.hard&&m.stun>0||m.cd.dodge>0||(A&&(A.k==='dodge'||A.k==='ult'||A.k==='skill'))) return false;
     if (m.air) { if (m.airD||m.stun>0) return false; m.airD=true; m.tum=false; m.vz=Math.max(m.vz,320); }   // 空中闪避每次离地只有一次，能把自己救回来
@@ -646,19 +638,18 @@ function tryAct0(m,k){
     if ((m.ch!=='bob'||m.aimA==null)&&m.dashT>0&&!m.noArm&&!(m.anchorT>0)) { const D=DASHMOVE[m.ch]; aim(m,D.go||D.cone||D.sweep?210:380); m.dashT=0; m.dashCut=0; if (has(m,'G','jet')) m.jetT=G.time+1.2; m.combo=0; m.comboT=0; m.act={k:'dm',D,t:0,w:D.w*(m.me?1:1.9),dur:(m.me?0:D.w*.9)+D.dur,a:m.face,tk:0,hits:new Set(),armor:D.armor,id:++uid}; if (m.me) { G.hint.dash=1; text(m.x,m.y-m.r-30,D.name,'#8df0ff',19); } return true; }
     if (m.comboT<=0) m.combo=0;
     if (gunAim(m)) { const S=SIDEARM[m.ch]; m.ammo-=1; m.face=ang(m,m.gunE); m.act={k:'gun',t:0,w:m.me?.07:.28,dur:(m.me?.3:.5),n:0,id:++uid}; if (m.me) G.hint.gun=1; return true; }
-    if (m.ch==='bob') { aim(m,420); m.combo=m.comboT=0; m.act={k:'atk',t:0,d:SHELLSHOT,w:SHELLSHOT.w*tempo,rec:SHELLSHOT.rec*tempo,a:m.face,id:++uid,step:0}; return true; }
-    aim(m,m.dashCut>0?170:has(m,'R','blade')?115:85);
-    const set=has(m,'R','blade')?SLASH:JAB; let d; if (m.dashCut>0) { d=DASHCUT; m.dashCut=0; } else { d=set[m.combo%set.length]; }
-    const third=m.combo===2&&d!==DASHCUT, power=m.ch==='fist', q=(m.haste>0||m.over>0?.72:1)*tempo;
-    if (d!==DASHCUT) d={...d,dmg:d.dmg*(power?1.75:1),kb:power&&third?640:d.kb,o:{...d.o,third}};
-    m.act={k:'atk',t:0,d,w:d.w*q,rec:d.rec*q,id:++uid,step:m.combo}; m.combo=(m.combo+1)%set.length; m.comboT=(d.w+d.rec)*q+.48; return true;
+    const i=m.combo%4, end=i===3, gun=m.ch==='bob', blade=has(m,'R','blade');
+    const q=tempo*(!gun&&(m.haste>0||m.over>0)?.72:1), w=JAB[i][0]*q, rec=JAB[i][1]*q;
+    const o=end?{up:270,kd:1,stun:.4,launch:1}:{lite:1,stun:gun?.24:.21*q+.02};
+    const d={range:blade?82:64,arc:blade?2.3:1.8,dmg:(DAMAGE[m.ch]||DAMAGE.zip)[i],kb:end?260:28,o,lunge:end?110:65};
+    aim(m,gun?420:blade?115:90);
+    m.act={k,t:0,d:gun?SHELLSHOT:d,round:gun?d:null,w,rec,a:m.face,id:++uid,step:i};
+    m.combo=(i+1)%4; m.comboT=w+rec+.5; m.hvT=m.dashCut=0; return true;
   }
   if (k==='heavy') {
-    const n=m.comboT>0?m.combo:0, sh=has(m,'L','shield'), ham=has(m,'L','hammer'); if (!n&&m.cd.heavy>0&&(sh||ham)) return false; aim(m,130);
-    if (m.ch==='bob'&&!sh&&!ham) { m.act={k:'heavy',t:0,w:.15*pace,rec:.45*pace,armor:true,d:{...HEAVY.blow,range:83,arc:2.2,dmg:90,kb:720},id:++uid}; return true; }
-    if (sh&&!n) { m.act={k:'heavy',guard:true,t:0,dur:.85+.1*m.parts.L.lv,shield:true}; m.cd.heavy=2.4; }
-    else if (ham&&!n) { m.act={k:'heavy',t:0,w:m.me?.34:.5,rec:.3,hammer:true,id:++uid,armor:true}; m.cd.heavy=2.2; }
-    else { const d=n===1?HEAVY.up:n===2?HEAVY.far:m.hvT>0?HEAVY.blow:HEAVY.solo; m.act={k:'heavy',t:0,d,w:d.w*pace,rec:d.rec*pace,id:++uid,armor:m.ch==='fist'&&grown(m,'trait')}; m.hvT=n||m.hvT>0?0:1; m.combo=0; m.comboT=0; if (m.me&&n) G.hint.fin=1; }
+    const i=m.hvT>0?1:0, d=HEAVY[i], target=aim(m,i?260:130);
+    m.act={k,t:0,d,w:d.w,rec:d.rec,id:++uid,step:i,target,hammer:has(m,'L','hammer'),parry:has(m,'L','shield')&&!i,armor:m.ch==='bob'||m.ch==='fist'&&grown(m,'trait')};
+    m.combo=m.comboT=m.hvT=0; if (m.me&&i) G.hint.fin=1;
     return true;
   }
   if (k==='skill') {
@@ -758,7 +749,7 @@ function runAct(m,dt){
     m.face=A.a;
     if (!A.fired&&A.t>=A.w) {
       A.fired=true; const big=A.k==='skill', p=big&&grown(m,'skill')?1.3:1, sp=big?740:650, C=Math.cos(A.a), N=Math.sin(A.a);
-      G.shots.push({x:m.x+C*20,y:m.y+N*20,a:A.a,sp,cap:sp,life:400/sp,t:.2,hz:(m.z||0)+32,own:m,z:(big?2:1)*m.size,dumb:true,shell:{x:m.x,y:m.y},big,dmg:big?235*p:SHELLSHOT.dmg*lv(m,'R'),kb:big?880*p:SHELLSHOT.kb});
+      G.shots.push({x:m.x+C*20,y:m.y+N*20,a:A.a,sp,cap:sp,life:400/sp,t:.2,hz:(m.z||0)+32,own:m,z:(big?2:A.step===3?1.55:.9)*m.size,dumb:true,shell:{x:m.x,y:m.y},big,round:A.round?.o,dmg:big?235*p:A.round.dmg*lv(m,'R'),kb:big?880*p:A.round.kb});
       if (near(m)) sfx('boom');
     }
     if (A.t>=A.w+A.rec) m.act=null;
@@ -771,9 +762,11 @@ function runAct(m,dt){
   } else if (A.k==='dm') dashMove(m,A,dt,go); else if (A.k==='gun') gunStep(m,A);
   else if (A.k==='slam') { if (!m.air&&A.t>.05) { m.act=null; slamLand(m); } else if (A.t>1.5) m.act=null; }
   else if (A.k==='heavy') {
+    if (A.step===1&&!A.fired&&A.target&&A.target.hp>0) go(m.face,Math.min(780,Math.max(0,dist(m,A.target)-m.r-A.target.r-8)/dt));
     if (A.guard) { if (A.t>=A.dur||A.done&&A.t>.2) m.act=null; return; }
     if (!A.fired&&A.t>=A.w) { A.fired=true;
-      if (A.hammer) { const R=(66+6*m.parts.L.lv)*m.size,x=m.x+Math.cos(m.face)*52*m.size,y=m.y+Math.sin(m.face)*52*m.size; G.fx.push({k:'crack',x,y,r:R,c:'#ff5d8f',t:0,life:.5}); if (near(m)) sfx('boom'); if (m.me) shakeIt(8); area(m,x,y,R,140*lv(m,'L'),480,{up:400,stun:.55}); }
+      if (A.step===0) m.hvT=.55;
+      if (A.hammer) { const R=(66+6*m.parts.L.lv)*m.size,x=m.x+Math.cos(m.face)*52*m.size,y=m.y+Math.sin(m.face)*52*m.size; G.fx.push({k:'crack',x,y,r:R,c:'#ff5d8f',t:0,life:.5}); if (near(m)) sfx('boom'); if (m.me) shakeIt(8); area(m,x,y,R,A.d.dmg*lv(m,'L'),A.d.kb,A.d.o); }
       else { m.kx+=Math.cos(m.face)*200; m.ky+=Math.sin(m.face)*200; cone(m,{...A.d,o:{...A.d.o,heavy:1}},lv(m,'L')); } }
     if (A.t>=A.w+A.rec) m.act=null;
   } else if (A.k==='skill') {
@@ -805,6 +798,7 @@ function updMech(m,dt){
   for (const s in m.pop) m.pop[s]=Math.max(0,m.pop[s]-dt);
   for (const i of [0]) m.ccd[i]=Math.max(0,m.ccd[i]-dt*(G.rage>0?2:1));
   for (const k of ['gunK','slowT','dashT','beeT','anchorT','squash','giantT','hvT','inv','haste','over','dashCut','comboT','flash']) m[k]=Math.max(0,(m[k]||0)-dt);
+  if (!m.comboT) m.combo=0;
   if (m.stun>0) { m.stun-=dt; if (m.stun<=0) m.hard=false; }
   if (m.down>0) { m.down-=dt; m.stun=Math.max(m.stun,.03); m.inv=Math.max(m.inv,.05); if (m.down<=0) { m.stun=0; m.inv=.35; } }   // 倒地时打不到，起身有短暂无敌
   if (m.tired>0) { m.tired-=dt; if (near(m)&&Math.random()<dt*9) burst(m.x,m.y,'#c9b98a',1,60); }
@@ -860,6 +854,9 @@ function think(m,dt){
     if (g.k==='open') { if (g.c.open) b.goal=null; else if (d>26) { gx=Math.cos(a); gy=Math.sin(a); } }
     else if (g.k==='flee') { gx=-Math.cos(a); gy=-Math.sin(a); if (d<60&&m.cd.dodge<=0&&Math.random()<b.s*dt*4) { m.inp.x=gx; m.inp.y=gy; tryAct(m,'dodge'); } }
     else if (g.k==='fight') {
+      if (m.hvT>0&&m.act?.k==='heavy'&&m.act.fired&&m.act.t>=m.act.w+.05&&T.air&&T.tum&&d<210&&m.sp>=RULES.sp.heavy&&T.inv<=0) {
+        m.face=a; if (tryAct(m,'heavy')) { b.rest=rnd(.95,1.35); return; }
+      }
       if (m.ch==='bob') {
         const D=dist(m,T), enemy=T.kind==='mech', [lo,hi]=SKILL_AI.bob, clear=level(m,T,52)&&!G.rocks.some(o=>dist(m,o)<D&&Math.cos(ang(m,o)-a)>0&&Math.abs(Math.sin(ang(m,o)-a)*dist(m,o))<o.r);
         const dir=!clear&&level(m,T,52)&&D<380?a+b.side*.9:D>hi||!clear?a:D<(enemy?lo:80)?a+Math.PI:null;
@@ -872,6 +869,7 @@ function think(m,dt){
             if (enemy&&m.energy>=100) { m.aimA=null; tryAct(m,'ult'); }
             else if (!(enemy&&D>=lo&&!chip&&tryAct(m,'skill'))&&!(enemy&&chip&&d<=SKILLS[chip.k].ai[1]&&tryAct(m,'skill'))) tryAct(m,'atk');
           }
+          if (m.act?.k==='atk'&&m.act.step===3) b.rest=rnd(1.05,1.4);
           m.aimA=null;
         }
       } else {
@@ -887,7 +885,7 @@ function think(m,dt){
         if (m.anchorT>0&&b.rest<=0&&!m.act&&d<360) { tryAct(m,'atk'); b.rest=rnd(.2,.5); }
         if (T.down>0||T.inv>.2) b.rest=Math.max(b.rest,.2); if (m.cd.heavy<=0&&b.rest<=0&&m.combo===0&&d<55*m.size&&!has(m,'L','shield')&&Math.random()<dt*5) { m.face=a; if (tryAct(m,'heavy')) b.rest=rnd(.3,.8); }
       }
-      const dz=(T.z||0)-(m.z||0); if (d<reach&&Math.abs(dz)<(T.air?95:50)) { if (b.rest<=0&&!m.act&&m.stun<=0) { m.face=a; if (T.tum&&T.air&&!m.air&&dz>35&&Math.random()<b.s*.6) tryAct(m,'jump'); else if (m.comboT>0&&m.combo>0&&Math.random()<.3+b.s*.35) tryAct(m,'heavy'); else tryAct(m,'atk'); if (m.combo===0) b.rest=T.kind==='mech'?rnd(.35,.95)*(1.35-b.s*.6):.1; } if (b.rest>.15&&T.kind==='mech') { gx=Math.cos(a+b.side*1.9); gy=Math.sin(a+b.side*1.9); } }
+      const dz=(T.z||0)-(m.z||0); if (d<reach&&Math.abs(dz)<(T.air?95:50)) { if (b.rest<=0&&!m.act&&m.stun<=0) { m.face=a; if (T.tum&&T.air&&!m.air&&dz>35&&Math.random()<b.s*.6) tryAct(m,'jump'); else if (m.combo===0&&T.kind==='mech'&&Math.random()<.18) tryAct(m,'heavy'); else tryAct(m,'atk'); if (m.combo===0) b.rest=T.kind==='mech'?.5+rnd(.35,.95)*(1.35-b.s*.6):.1; } if (b.rest>.15&&T.kind==='mech') { gx=Math.cos(a+b.side*1.9); gy=Math.sin(a+b.side*1.9); } }
       else if (b.rest>.25&&d<90&&T.kind==='mech') { gx=Math.cos(a+b.side*1.5); gy=Math.sin(a+b.side*1.5); }
       else { gx=Math.cos(a); gy=Math.sin(a); }
     } } else { gx=Math.cos(a); gy=Math.sin(a); if (d<16) b.goal=null; if ((b.gt=(b.gt||0)+dt)>1.2) { if (b.gx!==undefined&&Math.hypot(m.x-b.gx,m.y-b.gy)<25) { b.goal=null; b.side*=-1; } b.gt=0; b.gx=m.x; b.gy=m.y; } }
@@ -977,7 +975,7 @@ function step(dt){
     s.x+=Math.cos(s.a)*s.sp*dt; s.y+=Math.sin(s.a)*s.sp*dt; if (near(s)&&Math.random()<.5) G.parts.push({x:s.x,y:s.y,vx:0,vy:0,r:4,c:'#ffffffaa',t:0,life:.3,rot:0});
     if (s.vh!==undefined) { const g=ground(s.x,s.y); s.vh-=900*dt; s.hz+=s.vh*dt; if (g!==VOID&&s.hz<g+9&&s.vh<0) { s.hz=g+9; if (s.mine) { s.vh=0; s.cap=.01; s.set=(s.set||0)+dt; } else { s.vh=240; if (near(s)) sfx('tap'); } } }   // 弹跳雷和地雷
     if (s.back!==undefined&&s.t>.62) { if (!s.back) { s.back=1; s.seen.clear(); } s.a=ang(s,s.own); s.tz=(s.own.z||0)+30; if (dist(s,s.own)<s.own.r+8||s.own.hp<=0) { G.shots.splice(i,1); continue; } }
-    let dead=s.t>(s.life?s.life+.2:2.2)||ground(s.x,s.y)>s.hz+25||s.vh!==undefined&&s.hz<-200; if (T) s.hz+=((T.z||0)+30-s.hz)*Math.min(1,dt*7); if (s.sting) s.hz+=(s.tz-s.hz)*Math.min(1,dt*5); if ((!s.shell||!dead)&&s.t>.12&&!(s.mine&&!(s.set>.25))) for (const e of G.ents) if (e!==s.own&&!(e.fall>0)&&dist(s,e)<e.r+(s.mine?16:8)*s.z&&(!s.gun||!s.mine&&e.kind==='crate'||Math.abs((e.z||0)+26-s.hz)<60&&!(s.mine&&e.kind==='crate'))) { if (s.shell&&e.kind!=='mech') { area(s.own,s.x,s.y,76,s.dmg,s.kb,{shell:s.shell,stun:.25}); dead=true; break; } if (s.boom) { dead=true; break; } if (s.seen) { if (s.seen.has(e)) continue; s.seen.add(e); } hit(s.own,e,s.dmg,s.kb||150,s.a,s.shell?{shell:s.shell,stun:s.big?.55:.22,c:'#ffb01f'}:s.orb?{c:'#ffe14d',zap:1,stun:.5}:s.fist?{c:'#ffb01f',up:300,stun:.45}:s.gun?{c:'#ffb01f',lite:1,zap:s.gun==='volt'?1:0}:{c:'#ffb01f',ult:1}); if (s.gun==='bee'&&e.kind==='mech'&&!(e.inv>0)) { e.slowT=1.6; text(e.x,e.y-30,'粘住了','#ffcf33',14); } if (!s.seen) { dead=true; break; } }
+    let dead=s.t>(s.life?s.life+.2:2.2)||ground(s.x,s.y)>s.hz+25||s.vh!==undefined&&s.hz<-200; if (T) s.hz+=((T.z||0)+30-s.hz)*Math.min(1,dt*7); if (s.sting) s.hz+=(s.tz-s.hz)*Math.min(1,dt*5); if ((!s.shell||!dead)&&s.t>.12&&!(s.mine&&!(s.set>.25))) for (const e of G.ents) if (e!==s.own&&!(e.fall>0)&&dist(s,e)<e.r+(s.mine?16:8)*s.z&&(!s.gun||!s.mine&&e.kind==='crate'||Math.abs((e.z||0)+26-s.hz)<60&&!(s.mine&&e.kind==='crate'))) { if (s.shell&&e.kind!=='mech') { area(s.own,s.x,s.y,76,s.dmg,s.kb,{shell:s.shell,stun:.25,...s.round}); dead=true; break; } if (s.boom) { dead=true; break; } if (s.seen) { if (s.seen.has(e)) continue; s.seen.add(e); } hit(s.own,e,s.dmg,s.kb||150,s.a,s.shell?{shell:s.shell,stun:s.big?.55:.22,c:'#ffb01f',...s.round}:s.orb?{c:'#ffe14d',zap:1,stun:.5}:s.fist?{c:'#ffb01f',up:300,stun:.45}:s.gun?{c:'#ffb01f',lite:1,zap:s.gun==='volt'?1:0}:{c:'#ffb01f',ult:1}); if (s.gun==='bee'&&e.kind==='mech'&&!(e.inv>0)) { e.slowT=1.6; text(e.x,e.y-30,'粘住了','#ffcf33',14); } if (!s.seen) { dead=true; break; } }
     for (const o of G.rocks) if (dist(s,o)<o.r) dead=true;
     if (dead&&s.boom&&s.hz>-100) { area(s.own,s.x,s.y,s.boom,s.dmg,s.kb,s.bo||{up:s.mine?380:200,stun:.4,c:'#ffb01f'}); G.fx.push({k:'crack',x:s.x,y:s.y,r:s.boom,c:'#ffb01f',t:0,life:.4}); if (near(s)) sfx('boom'); }
     if (dead) { G.shots.splice(i,1); if (near(s)) { G.fx.push({k:'ring',x:s.x,y:s.y,r:34,c:'#ffb01f',t:0,life:.2}); burst(s.x,s.y,'#ffb01f',5,160); } } }
@@ -2002,7 +2000,7 @@ function drawHud(){
   if (G.banner) { const b=G.banner,p=clamp(b.t<0?(b.t+.8)*7:b.t*7,.01,1),y=G.rage>0?102:80; ctx.save(); ctx.globalAlpha=b.t>2?(2.4-b.t)/.4:1; ctx.translate(Math.max(W/2,hx+182+156),y); ctx.scale(.6+.4*p,.6+.4*p); rr(ctx,-146,-31,292,62,16); fs(ctx,'#fffdf4',4); rr(ctx,-138,-24,48,48,11); if (b.up) { fs(ctx,'#ffd21f',0); label(String(b.up),-114,-4,26,INK,'center',0,900); label('级',-114,15,11,INK); } else { fs(ctx,shade(DEF(b.k).color,.55),0); drawPartIcon(ctx,b.k,-114,0,1.05); } label(b.title,-80,-11,18,INK,'left'); label(b.sub,-80,13,13,'#4a5078','left',0,600); ctx.restore(); }
   else if (G.notice) label(G.notice.s,W/2,HY,18,'#fff','center',5);
   else if (m.out) label('离开电磁风暴！往白圈里走',W/2,HY,18,'#ffb0ff','center',5);
-  else if (G.time<100) { const h=G.hint, s=h.moved<.4?(TOUCH?'左手在左半屏拖动走位':'WASD 走位，或按住左半屏拖动'):!h.broke?'按住右下角的拳头，打碎木箱':!h.equip&&!h.chip?'走过去，部件会自动装上':h.chip&&!h.cast?'按发亮的方块按钮，放出新技能'+(TOUCH?'':'（键盘 U）'):!h.chest?'打倒守卫，站到发光的宝箱旁边就能打开':!h.jump?'按跳跃能上高台，也能跳过悬崖':G.me.ch==='bob'?'拖动普攻瞄准，贴身时用重击推开':!h.dash?'闪避后马上按轻击，放出这台机甲独有的冲刺招':!h.fin?'轻击后接重击：一下挑空，两下打飞':'先打小怪升级，3 级解锁天赋，再去找人打'; if (s) label(s,W/2,HY,16,'#fff','center',5); }
+  else if (G.time<100) { const h=G.hint, s=h.moved<.4?(TOUCH?'左手在左半屏拖动走位':'WASD 走位，或按住左半屏拖动'):!h.broke?'按住右下角的拳头，打碎木箱':!h.equip&&!h.chip?'走过去，部件会自动装上':h.chip&&!h.cast?'按发亮的方块按钮，放出新技能'+(TOUCH?'':'（键盘 U）'):!h.chest?'打倒守卫，站到发光的宝箱旁边就能打开':!h.jump?'按跳跃能上高台，也能跳过悬崖':G.me.ch==='bob'?'拖动瞄准，轻×4 小击飞，重×1~2 远击飞':!h.dash?'闪避后马上按轻击，放出这台机甲独有的冲刺招':!h.fin?'轻×4 收尾小击飞，重×1~2 远击飞':'先打小怪升级，3 级解锁天赋，再去找人打'; if (s) label(s,W/2,HY,16,'#fff','center',5); }
   const vig=c=>{ ctx.save(); ctx.translate(W/2,H/2); ctx.scale(W/H,1); const g=ctx.createRadialGradient(0,0,H*.36,0,0,H*.72); g.addColorStop(0,`rgba(${c},0)`); g.addColorStop(1,`rgba(${c},${m.out?.6:.4+.15*Math.sin(t*7)})`); ctx.fillStyle=g; ctx.fillRect(-H/2,-H/2,H,H); ctx.restore(); };
   if (m.out) vig('176,58,255'); else if (m.hp/m.max<.3&&m.hp>0) vig('244,40,40'); else if (G.rage>0) vig('255,90,0');
   if (G.rage>0) { rr(ctx,tx-52,42,104,23,10); ctx.fillStyle='#e8321f'; ctx.fill(); label('狂暴 '+Math.ceil(G.rage)+' 秒',tx,54,13,'#fff'); }
@@ -2046,11 +2044,11 @@ function button(b,m,t){
   const slot={atk:'R',heavy:'L',dodge:'G',ult:'B'}[k], p=slot&&m.parts[slot], full=m.energy>=100, off=cd>0||k==='ult'&&!full;
   ctx.save(); ctx.translate(x,y); if (down) ctx.scale(.92,.92);
   if (k==='ult'&&full) { ctx.beginPath(); ctx.arc(0,0,b.r+7+Math.sin(t*9)*3,0,7); ctx.fillStyle='#ffd21f88'; ctx.fill(); }
-  ctx.beginPath(); ctx.arc(0,0,b.r,0,7); fs(ctx,aimGun?'#ffe9a0':k==='heavy'&&m.comboT>0&&m.combo>0||k==='atk'&&!m.air&&!m.noArm&&(m.dashT>0||m.act&&m.act.k==='dodge')?'#8df0ff':p?'#fffdf4':k==='ult'&&full?'#ffd21f':k==='skill'?shade(m.color,.45):'#c5cde4',3.5); if (p) { ctx.beginPath(); ctx.arc(0,0,b.r-4,0,7); ctx.lineWidth=3; ctx.strokeStyle=PARTS[p.k].color; ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(0,0,b.r,0,7); fs(ctx,aimGun?'#ffe9a0':k==='heavy'&&m.hvT>0||k==='atk'&&!m.air&&!m.noArm&&(m.dashT>0||m.act&&m.act.k==='dodge')?'#8df0ff':p?'#fffdf4':k==='ult'&&full?'#ffd21f':k==='skill'?shade(m.color,.45):'#c5cde4',3.5); if (p) { ctx.beginPath(); ctx.arc(0,0,b.r-4,0,7); ctx.lineWidth=3; ctx.strokeStyle=PARTS[p.k].color; ctx.stroke(); }
   const s=b.r/30; if (p) drawPartIcon(ctx,p.k,0,-4*s,.82*s); else glyph(k,m.ch,s);
   if (off) { ctx.beginPath(); ctx.moveTo(0,0); const q=k==='ult'?1-m.energy/100:cd; ctx.arc(0,0,b.r-1,-1.57,-1.57-6.283*q,true); ctx.closePath(); ctx.fillStyle='#1b1f3b99'; ctx.fill(); }
   if (aimGun) { const S=SIDEARM[m.ch]; for (let i=0;i<S.n;i++) { const a=-2.2+i*.3, q=clamp(m.ammo-i,0,1); ctx.beginPath(); ctx.arc(Math.cos(a)*(b.r+9),Math.sin(a)*(b.r+9),5,0,7); fs(ctx,q>=1?'#ffd21f':'#4a5070',2.5); } }
-  label({atk:m.ch==='bob'?'炮击':m.air?'空击':!m.noArm&&(m.dashT>0||m.act&&m.act.k==='dodge')?'冲招':'轻击',heavy:m.air?'下砸':m.comboT>0&&m.combo===1?'挑空':m.comboT>0&&m.combo===2?'打飞':has(m,'L','shield')?'举盾':'重击',dodge:'闪避',jump:m.air&&(m.jumps||1)<(m.ch==='boing'?3:2)?'连跳':'跳跃',skill:CHASSIS[m.ch].skill.slice(0,2),ult:'绝招'}[k],0,b.r-7,12,'#fff','center',4); ctx.restore();
+  label({atk:m.ch==='bob'?'炮击':m.air?'空击':!m.noArm&&(m.dashT>0||m.act&&m.act.k==='dodge')?'冲招':'轻击',heavy:m.air?'下砸':m.hvT>0?'追击':'重击',dodge:'闪避',jump:m.air&&(m.jumps||1)<(m.ch==='boing'?3:2)?'连跳':'跳跃',skill:CHASSIS[m.ch].skill.slice(0,2),ult:'绝招'}[k],0,b.r-7,12,'#fff','center',4); ctx.restore();
 }
 function glyph(k,ch,s){ ctx.save(); ctx.translate(0,-3*s); ctx.scale(s,s); ctx.lineCap='round'; ctx.lineJoin='round';
   if (k==='atk'||k==='heavy') { rr(ctx,-11,-9,22,18,6); fs(ctx,k==='atk'?'#8f9bb3':'#5d678a'); for (const x of [-4,3]) { ctx.beginPath(); ctx.moveTo(x,-8); ctx.lineTo(x,0); ctx.lineWidth=2.5; ctx.stroke(); } }
@@ -2079,7 +2077,7 @@ function drawMenu(){ // 左边看机甲，右边选和看说明，「进场开�
   rr(ctx,X,B,PW,216,18); fs(ctx,'#fffdf4',4.5); const L=X+18; label(C.name,L,B+26,24,INK,'left',0,900); label(C.en,L+58,B+28,13,C.col==='#ffb52e'?'#b06a00':shade(C.col,-.2),'left',0,900); const tw=C.tag.length*13+18; rr(ctx,X+PW-14-tw,B+14,tw,24,12); fs(ctx,C.acc,2.5); label(C.tag,X+PW-14-tw/2,B+26.5,13,INK);
   const sw=(PW-36)/3; [['血',C.hp/1250,'#3fae4c'],['速',C.speed/220,'#e8761a'],['力',C.pow/1.15,'#e83a2f']].forEach(([n,p,c],i)=>{ const x=L+i*sw,bw=sw-34; label(n,x,B+60,14,INK,'left'); rr(ctx,x+20,B+54,bw,12,6); ctx.fillStyle='#1b1f3b22'; ctx.fill(); rr(ctx,x+20,B+54,bw*clamp((p-.5)*2,.12,1),12,6); ctx.fillStyle=c; ctx.fill(); });
   const BS=BASE[G.pick], GR=GROW[G.pick], row=(y,a,b,c='#4a4058')=>{ label(a,L,B+y,14,INK,'left',0,900); if (b) label(b,L+116,B+y,13,c,'left',0,600); };
-  row(81,'技能  '+C.skill,C.desc); row(101,'绝招  '+C.ult,'闪避接轻击：'+DASHMOVE[G.pick].name); row(121,'普攻  '+C.tag,{fist:'第三拳击飞',zip:'快速连击',bob:'拖动瞄准，重击推开'}[G.pick]);
+  row(81,'技能  '+C.skill,C.desc); row(101,'绝招  '+C.ult,'闪避接轻击：'+DASHMOVE[G.pick].name); row(121,'普攻  '+C.tag,'轻×4 小击飞，重×1~2 远击飞');
   label('配件  '+BS.R[0]+' · '+BS.G[0],L,B+141,14,INK,'left',0,900); label('弱点：'+C.weak,L+PW-36,B+141,12,'#b0322a','right',0,800);
   rr(ctx,X+9,B+152,PW-18,58,11); ctx.fillStyle='#ffe9a0'; ctx.fill(); [[RULES.lvTrait,GR.trait],[RULES.lvSkill,GR.skill],[RULES.lvUlt,GR.ult]].forEach(([n,g],i)=>{ const y=163+i*18; label(n+' 级  '+g[0],L,B+y,13,INK,'left',0,900); label(g[1],L+116,B+y,12.5,'#4a4058','left',0,600); });
   bigBtn(X+PW*.3,oy+280,PW*.7,56,'进场开打',()=>start(G.pick)); rr(ctx,X,oy+280,PW*.3-14,61,16); fs(ctx,'#fffdf4',4); label(save.games?'打了 '+save.games+' 局':'还没开过局',X+(PW*.3-14)/2,oy+300,13,INK); label(save.games?`赢 ${save.wins}，最好第 ${save.best}`:'去试试手',X+(PW*.3-14)/2,oy+322,12,'#5b5a70','center',0,700);
