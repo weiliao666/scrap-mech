@@ -153,7 +153,7 @@ function sfx(k){
 
 /* ======================== 对战数据 ======================== */
 
-const MAXHP=340;
+const MAXHP=250,SHOW=4;
 const UNIT=1;
 const BOXH=2;
 const ARENA=6;
@@ -318,7 +318,7 @@ function lose(m,fall){
  }
  if(fall){G.falls++;m.falls++;sfx('water')}
  if(m.credit&&G.time-m.when<3){
-  gas(m.credit,25);
+  gas(m.credit,15);
   if(kill)m.credit.ko++;
  }
  m.credit=null;set(m,'out',1);
@@ -347,8 +347,8 @@ function hit(a,m,d,k,ang,type=''){
    m.u=m.w=0;effect(m,'破防！',2,'#ff773e');
   }
  }else{
-  if(a){gas(a,6);m.credit=a;m.when=G.time}
-  gas(m,9);
+  if(a){if(a.state!=='ult')gas(a,2.5);m.credit=a;m.when=G.time}
+  gas(m,a&&a.state==='ult'?1:2.5);
   if(m.state!=='ult'){
    release(m);m.a=ang+PI;
    if(k){
@@ -363,7 +363,7 @@ function hit(a,m,d,k,ang,type=''){
  }
  m.hp-=d;if(a)a.damage+=d;
  m.flash=.085;
- effect(m,block?'挡':'-'+Math.ceil(d),block?.55:k?2:1,
+ effect(m,block?'挡':'-'+Math.ceil(d*SHOW),block?.55:k?2:1,
   block?'#7eeaff':k?'#ffdb39':'#fff7e6');
  if(m.hp<=0)lose(m,false);
  return true;
@@ -1498,7 +1498,7 @@ function drawHUD(){
    poly([[a,b-5],[a+5,b],[a,b+5],[a-5,b]],
     j<m.lives?CSS[i]:'#46495b',1.1);
   }
-  label(m.lives?Math.ceil(m.hp):'OUT',x+w-8,y+43,11,
+  label(m.lives?Math.ceil(m.hp*SHOW):'OUT',x+w-8,y+43,11,
    m.lives?WHITE:'#ff745f','right',2);
   ctx.restore();
  }
@@ -1688,7 +1688,7 @@ function drawOver(){
   avatar(m,x+89,Y+3,27);
   label(m.i===0?'你 · 陈劲':NAMES[m.i],x+109,Y+3,15,INK,'left',0);
   label(m.lives,x+w-191,Y+3,17,INK,'center',0);
-  label(Math.ceil(m.hp),x+w-113,Y+3,17,INK,'center',0);
+  label(Math.ceil(m.hp*SHOW),x+w-113,Y+3,17,INK,'center',0);
   label(m.ko,x+w-43,Y+3,17,INK,'center',0);
  });
  label('用时 '+G.time.toFixed(1)+' 秒   ·   全场落海 '+G.falls+' 次',
