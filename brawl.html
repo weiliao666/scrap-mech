@@ -36,6 +36,8 @@ small{font-size:12px}
 @media(orientation:portrait){
 body:after{content:'请横屏游玩';position:fixed;inset:0;background:#18182d;display:grid;place-items:center;font-size:24px;color:#ffdb39}
 }
+input{touch-action:auto;user-select:text;-webkit-user-select:text;border:2px solid #ffdb39;border-radius:7px;padding:8px;font:18px system-ui;width:190px}
+section.online .slot header button{padding:0 5px}
 </style>
 </head>
 <body>
@@ -49,8 +51,8 @@ body:after{content:'请横屏游玩';position:fixed;inset:0;background:#18182d;d
 'use strict';
 
 /* ============================================================
-   锈港大乱斗  /  RUST HARBOR BRAWL
-   第 2 步：职业、房间、训练、多人乱斗
+   锈港大乱斗 / RUST HARBOR BRAWL
+   职业、单机房间、训练、真人联机乱斗
    单文件 WebGL1 + 原生 Canvas2D，无外部资源
    ============================================================ */
 
@@ -208,9 +210,11 @@ function start(opts={}){
    lives,
    i*T/n
   );
+
   if(training){
    Object.assign(m,{x:i?1:-1,z:0,a:i?-P/2:P/2});
   }
+
   ents.push(m);
  }
 
@@ -237,10 +241,13 @@ function start(opts={}){
  if(G.full)G.me.qi=100;
 
  if(!sim){
-  cam=17;cx=0;cz=0;
+  cam=17;
+  cx=0;
+  cz=0;
   play();
   sfx('start');
  }
+
  return G;
 }
 
@@ -258,18 +265,22 @@ function gas(m,n){
 
 function fx(m,msg,b=0){
  if(sim)return;
- G.fx.push({
+
+ emitFX({
   x:m.x,y:m.y+1,z:m.z,msg,b,t:0,
   seed:R()*T
  });
+
  G.stop=Math.max(G.stop,b*.022);
  G.shake=Math.max(G.shake,b*.065);
+
  if(b)sound(b);
 }
 
 function ring(m,r=2.45,color=0x8becff){
  if(sim)return;
- G.fx.push({
+
+ emitFX({
   x:m.x,y:m.y+.12,z:m.z,
   ring:true,r,color,t:0,b:0
  });
@@ -277,11 +288,18 @@ function ring(m,r=2.45,color=0x8becff){
 
 function target(m){
  let best=null,d=100;
+
  for(let o of G.ents){
   if(o===m||!live(o)||o.hide||o.state==='down'||o.owner)continue;
+
   let k=dist(m,o)+Math.abs(m.y-o.y)*.65;
-  if(k<d){best=o;d=k}
+
+  if(k<d){
+   best=o;
+   d=k;
+  }
  }
+
  return best;
 }
 
@@ -291,10 +309,12 @@ function roll(m,tech){
  m.dir=D(m.dx,m.dz)>.1?Math.atan2(m.dx,m.dz):m.a;
  m.held=false;
  m.u=m.w=0;
+
  if(!tech){
   m.sp-=18;
   m.regen=.5;
  }else fx(m,'受身！');
+
  sfx('roll');
 }
 
@@ -305,22 +325,30 @@ function tryAct(m,k){
 
  if(k==='unguard'){
   m.held=false;
+
   if(s==='guard'){
    set(m,'idle');
+
    if(t-m.press<.15&&move)return tryAct(m,'dodge');
   }
+
   return true;
  }
 
  if(k==='guard'){
   if(!m.held)m.press=t;
+
   m.held=true;
+
   if(s==='fly')m.techTime=t;
+
   if(s==='down'&&m.t<=.3){
    roll(m,true);
    return true;
   }
+
   if(s==='idle'&&!air(m))set(m,'guard');
+
   return true;
  }
 
@@ -342,11 +370,13 @@ function tryAct(m,k){
 
  if(k==='jump'){
   if(m.j>=2)return false;
+
   m.j=air(m)?2:1;
   m.v=10.7*Math.sqrt(m.b.jump/100);
   set(m,'idle');
   m.held=false;
   sfx('jump');
+
   return true;
  }
 
@@ -354,6 +384,7 @@ function tryAct(m,k){
  if(k==='skill'&&m.qi<100&&m.cd>0)return false;
 
  let o=target(m);
+
  if(o&&dist(m,o)<(j===3?5:2.65))m.a=face(m,o);
  else if(move)m.a=Math.atan2(m.dx,m.dz);
 
@@ -361,18 +392,22 @@ function tryAct(m,k){
   m.combo=t-m.last<.5?m.combo%m.b.n+1:1;
   m.last=t;
   set(m,'light',j===4?.29:j===2?.22:.16);
+
  }else if(k==='atk'||k==='heavy'){
   if(air(m)){
    set(m,k==='atk'?'jab':'axe',
     j===4||j===2?1.4:k==='atk'?.31:.42);
+
    if(j===1||j===3)m.v=0;
   }else if(k==='atk'){
    set(m,'knee',.38);
   }else{
    set(m,'heavy',.42);
   }
+
  }else if(k==='throw'){
   set(m,'grab',.37);
+
  }else if(k==='skill'){
   if(m.qi>=100){
    m.qi=0;
@@ -384,12 +419,14 @@ function tryAct(m,k){
    set(m,'wave',.49);
    sfx('skill');
   }
+
   fx(m,moves[j][m.state==='ult'?5:4].split(' ')[0]+'！');
  }else return false;
 
  m.hide=m.full=0;
  m.attackId++;
  m.run=false;
+
  if(k==='atk'||k==='heavy')sfx('swing');
 
  return true;
@@ -397,6 +434,7 @@ function tryAct(m,k){
 
 function release(m){
  let o=m.owner||m.victim;
+
  if(o){
   o.owner=o.victim=m.owner=m.victim=null;
   if(live(o))set(o,'idle');
@@ -409,8 +447,10 @@ function lose(m,fall){
 
  if(kill){
   if(!G.training)m.lives--;
+
   m.hp=G.training||!m.lives?0:m.max;
   m.sp=100;
+
   if(!m.lives)m.deadAt=G.time;
  }
 
@@ -447,6 +487,7 @@ function hit(a,m,d,k,ang,type=''){
 
  if(a){
   d*=a.b.attack/100;
+
   if(a.jb===1&&C(ang-m.a)>.5)k*=1.35;
  }
 
@@ -460,11 +501,15 @@ function hit(a,m,d,k,ang,type=''){
   if(live(a)&&!armored(a)&&!a.owner){
    release(a);
    set(a,m.shield?'fly':'stun',m.shield?Infinity:.35);
+
    let v=m.shield?9/a.weight:5;
+
    a.u=-S(ang)*v;
    a.w=-C(ang)*v;
+
    if(m.shield)a.v=5.8;
   }
+
   return true;
  }
 
@@ -480,6 +525,7 @@ function hit(a,m,d,k,ang,type=''){
    m.u=m.w=0;
    fx(m,'破防！',2);
   }
+
  }else{
   if(a&&a!==m){
    if(a.state!=='ult')gas(a,2.5);
@@ -517,6 +563,7 @@ function hit(a,m,d,k,ang,type=''){
 
  if(G.training&&a===G.me&&a!==m){
   if(G.time-G.stamp>.65)G.hits=G.total=0;
+
   G.hits++;
   G.total+=d;
   G.last=d;
@@ -526,6 +573,7 @@ function hit(a,m,d,k,ang,type=''){
  fx(m,block?'挡':'-'+Math.ceil(d*SHOW),block?.55:k?2:1);
 
  if(m.hp<=0)lose(m,false);
+
  return true;
 }
 
@@ -536,18 +584,25 @@ function shoot(m,d,k,bomb=false){
   a:m,x:m.x,z:m.z,y:m.y+1,
   ang:m.a,d,k,bomb,t:0
  });
- if(!sim)beep(bomb?310:780,75,bomb?.14:.065);
+
+ if(!sim){
+  let args=[bomb?310:780,75,bomb?.14:.065];
+  eventNet([2,...args]);
+  beep(...args);
+ }
 }
 
 function bullets(h){
  for(let i=G.shots.length-1;i>=0;i--){
   let p=G.shots[i],v=p.bomb?4:17;
+
   p.t+=h;
   p.x+=h*v*S(p.ang);
   p.z+=h*v*C(p.ang);
 
   if(p.bomb){
    p.y=.16+.84*(1-p.t)+5*p.t*(1-p.t);
+
    if(p.t<1)continue;
 
    fx(p,'震撼雷！',2);
@@ -558,6 +613,7 @@ function bullets(h){
      hit(p.a,o,p.d,p.k,face(p,o),'bomb');
     }
    }
+
   }else{
    let gone=p.t>.31;
 
@@ -569,6 +625,7 @@ function bullets(h){
      break;
     }
    }
+
    if(!gone)continue;
   }
 
@@ -586,61 +643,74 @@ function strike(m){
 
  if(u){
   if(i>=7)return;
+
   at=.09+i*.11;
   d=(i===6?22:4)*ultimateScale[j];
   k=i===6?.5:0;
   r=ultimateRadius[j];
   all=j===4||j===2;
+
  }else if(l){
   at=.068;
   d=end?b.last:lightDamage[j];
   k=end?.52:0;
   r=1.68;
+
  }else if(s==='heavy'){
   at=.14;
   d=b.heavy;
   k=j===4?1.72:j===3?.62:.52;
   r=j===2?2.1:1.94;
   all=j===1||j===2;
+
  }else if(s==='knee'){
   at=.13;
   d=kneeDamage[j];
   k=.46;
   r=1.82;
+
  }else if(w){
   at=.2;
   d=12;
   k=.65;
   r=2.45;
   all=true;
+
  }else if(g){
   at=.12;
   r=1.8;
+
  }else if(s==='jab'||s==='axe'){
   if(j===4||j===2){
    if(air(m))return;
+
    at=0;
    all=true;
    r=2.15;
    d=13;
    k=.53;
    m.end=m.t+.2;
+
   }else if(j===1||j===3){
    if(i>=2)return;
+
    at=.07+i*.14;
    d=5;
    k=i?.45:0;
    r=1.8;
+
   }else if(s==='jab'){
    at=.09;
    d=7;
    r=1.75;
+
   }else{
    at=.17;
    d=13;
    k=.53;
    r=1.9;
   }
+
  }else return;
 
  if(m.t+1e-7<at)return;
@@ -657,14 +727,17 @@ function strike(m){
    ring(m,1.45,0x42dacc);
    return;
   }
+
   if(j===2){
    m.shield=1.2;
    return;
   }
+
   if(j===3){
    shoot(m,16,.7,true);
    return;
   }
+
   if(j===4){
    G.shots.length=0;
    r=3.4;
@@ -681,7 +754,7 @@ function strike(m){
  if(all)ring(m,r,u?0xffce38:j===4?0xcda1ff:0x8becff);
 
  if(u&&j===3&&!sim){
-  G.fx.push({
+  emitFX({
    x:m.x,y:m.y+1,z:m.z,
    ray:true,ang:m.a+(i%3-1)*.29,
    t:0,b:0
@@ -695,6 +768,7 @@ function strike(m){
    Math.abs(m.y-o.y)>(g?.65:1.35))continue;
 
   let a=face(m,o);
+
   if(!all&&C(a-m.a)<(u&&j===3?.72:.25))continue;
 
   if(g){
@@ -703,6 +777,7 @@ function strike(m){
     (!pick||dist(m,o)<dist(m,pick))){
     pick=o;
    }
+
    continue;
   }
 
@@ -715,8 +790,10 @@ function strike(m){
 
  if(pick){
   let o=pick;
+
   set(m,'hold',.4);
   set(o,'caught');
+
   m.victim=o;
   o.owner=m;
   m.dir=m.a;
@@ -725,9 +802,13 @@ function strike(m){
 
   if(j===1){
    m.dir+=P;
+
    let x=m.x,z=m.z;
-   m.x=o.x;m.z=o.z;
-   o.x=x;o.z=z;
+
+   m.x=o.x;
+   m.z=o.z;
+   o.x=x;
+   o.z=z;
   }
 
   fx(m,'抓！',.7);
@@ -738,6 +819,7 @@ function strike(m){
 
 function brain(m,h){
  let L=m.level,j=m.jb;
+
  m.think-=h;
  m.pause-=h;
 
@@ -756,6 +838,7 @@ function brain(m,h){
  if(m.held&&G.time-m.press>.24)tryAct(m,'unguard');
 
  let o=target(m);
+
  if(!o){
   m.dx=m.dz=0;
   return;
@@ -805,8 +888,10 @@ function brain(m,h){
     m.pause=.38;
     return;
    }
+
    tryAct(m,R()<.2?'heavy':'atk');
   }
+
   return;
  }
 
@@ -816,17 +901,23 @@ function brain(m,h){
 
  if(m.qi>=100&&d<(j===3?4.6:2.15)){
   tryAct(m,'skill');
+
  }else if(o.state==='guard'&&d<1.75){
   tryAct(m,'throw');
+
  }else if(d<2&&
   (o.state==='light'||o.state==='heavy'||o.state==='knee')&&
   R()<.3+.22*L){
   tryAct(m,R()<L*.09?'dodge':'guard');
+
  }else if(R()<(j===3?.35:.075)&&tryAct(m,'skill')){
   m.pause=.42;
+
  }else if(d<1.65||(m.run&&d<2.25)){
   let k=R()<.22?'heavy':'atk',run=m.run;
+
   tryAct(m,k);
+
   if(k==='heavy'||run)m.pause=.48;
  }
 }
@@ -863,10 +954,12 @@ function spawn(m){
   m.x=m.i?1:-1;
   m.z=m.y=m.inv=m.j=0;
   m.a=m.i?-P/2:P/2;
+
   if(!m.hp)m.hp=m.max;
  }
 
  set(m,'idle');
+
  if(!G.training)fx(m,'回场！');
 }
 
@@ -879,6 +972,7 @@ function skip(m){
 
 function shift(m,a,b){
  let x=m.x-b*S(a),z=m.z-b*C(a);
+
  if(floor(x,z)<=m.y+.001){
   m.x=x;
   m.z=z;
@@ -925,10 +1019,12 @@ function step(h){
 
   if(G.training&&m.i&&G.mode!==3){
    m.dx=m.dz=0;
+
    if(ready(m))m.a=face(m,G.me);
    if(G.mode===1)tryAct(m,'guard');
    if(G.mode===2)tryAct(m,'atk');
-  }else if(sim||m.i){
+
+  }else if(sim||(m.i&&!m.pid)){
    brain(m,h);
   }
 
@@ -958,6 +1054,7 @@ function step(h){
     hit(m,o,m.b.toss,j===4?1.8:.59,m.dir,'toss');
     set(m,'recover',.2);
    }
+
    continue;
   }
 
@@ -967,9 +1064,11 @@ function step(h){
 
   if(m.t+1e-7>=m.end){
    let b=m.buf,c=m.combo;
+
    set(m,'idle');
    m.combo=c;
    m.buf='';
+
    if(b&&G.time<=m.until)tryAct(m,b);
   }
 
@@ -989,17 +1088,21 @@ function step(h){
    if(n>.94){
     if(!m.full){
      if(G.time-m.tap<.25&&C(ang-m.prev)>.7)m.full=.25;
+
      m.tap=G.time;
      m.prev=ang;
     }
+
     m.full+=h;
    }else m.full=0;
 
    m.run=m.full>=.25;
+
    if(n>.1)m.a=ang;
 
    speed=Math.min(n,1)*(m.run?6:3.55)*
     m.b.speed/100*(m.slow?.45:1);
+
   }else{
    m.run=false;
 
@@ -1057,6 +1160,7 @@ function step(h){
 
   if(m.y<=g){
    if(oldY>g+.025)m.land=.12;
+
    m.y=g;
    m.v=m.j=0;
 
@@ -1064,6 +1168,7 @@ function step(h){
     if(G.time-m.techTime<=.3)roll(m,true);
     else set(m,'down',.8);
    }
+
   }else if(m.y<-.65){
    m.hp-=m.max*.12;
    lose(m,true);
@@ -1080,6 +1185,7 @@ function step(h){
 
  for(let m of G.ents){
   if(m.lives)left++;
+
   if(!live(m))continue;
 
   if(m.state==='grab')strike(m);
@@ -1095,10 +1201,12 @@ function step(h){
   for(let o of G.ents){
    if(o.i<=m.i||skip(o)||Math.abs(o.y-m.y)>=1)continue;
 
-   let d=dist(o,m);
+   let d=dist(m,o);
+
    if(d>=.78)continue;
 
    let a=face(m,o),b=(.78-d)/2;
+
    shift(m,a,b);
    shift(o,a,-b);
   }
@@ -1185,6 +1293,7 @@ const ui=$('section'),pad=$('#pad'),main=$('main');
 
 let scale=1,page='home',preview=null;
 let actions=[];
+
 let room={
  slots:Array.from({length:6},(_,i)=>({
   type:i?i<4?'ai':'closed':'human',
@@ -1204,6 +1313,7 @@ let cam=17,cx=0,cz=0;
 
 try{
  let r=JSON.parse(localStorage.rust2);
+
  if(r?.slots?.length===6&&
   r.slots[0].type==='human'&&
   r.slots.every((s,i)=>
@@ -1214,7 +1324,9 @@ try{
 
   room={
    slots:r.slots.map(s=>({
-    type:s.type,cls:s.cls,level:normalizeLevel(s.level)
+    type:s.type,
+    cls:s.cls,
+    level:normalizeLevel(s.level)
    })),
    lives:cl(Math.floor(+r.lives||3),1,5),
    time:[60,120,180,0].includes(r.time)?r.time:120,
@@ -1232,15 +1344,28 @@ function saveRoom(){
 }
 
 function resize(){
- scale=Math.min(innerWidth/667,innerHeight/375);
+ let v=page==='connect'?window.visualViewport:null;
+
+ main.style.top=v?(v.offsetTop+v.height/2)+'px':'50%';
+ main.style.left=v?(v.offsetLeft+v.width/2)+'px':'50%';
+
+ scale=Math.min(
+  (v?.width||innerWidth)/667,
+  (v?.height||innerHeight)/375
+ );
+
  main.style.transform='translate(-50%,-50%) scale('+scale+')';
 }
 
 window.addEventListener('resize',resize);
+window.visualViewport?.addEventListener('resize',resize);
+window.visualViewport?.addEventListener('scroll',resize);
+
 resize();
 
 function btn(s,f,on=false,w=0){
  let i=actions.push(f)-1;
+
  return '<button class="'+(on?'on':'')+
   '" style="width:'+(w?w+'px':'auto')+
   '" onclick="actions['+i+']()">'+s+'</button>';
@@ -1248,6 +1373,9 @@ function btn(s,f,on=false,w=0){
 
 function screen(p){
  page=p;
+ ui.classList.toggle('online',p==='online');
+ resize();
+
  actions=[];
  keys={};
  joy=null;
@@ -1268,7 +1396,8 @@ function home(){
  ui.innerHTML=
   '<h1>锈港大乱斗</h1>'+
   '<b>RUST HARBOR　/　码头吊台</b>'+
-  btn('乱斗房间',lobby,true,200)+
+  btn('单机房间',lobby,true,200)+
+  btn('联机房间',()=>entrance(),false,200)+
   btn('训练模式',()=>{
    trainMode=0;
    trainFull=false;
@@ -1288,8 +1417,10 @@ function lobby(){
 
  function toggle(s){
   if(!s)return;
+
   if(s.type==='closed')s.type='ai';
   else if(n>2&&s.type==='ai')s.type='closed';
+
   lobby();
  }
 
@@ -1338,7 +1469,9 @@ function lobby(){
   btn('返回',home)+
   btn('开始乱斗',()=>{
    saveRoom();
+
    let a=slots.filter(s=>s.type!=='closed');
+
    start({
     count:a.length,
     classes:a.map(s=>s.cls),
@@ -1363,7 +1496,7 @@ function pick(i,id){
  if(i===-1||i===-2)train[+(i===-2)]=id;
 
  let b=CLASSES[id]||CLASSES.chen,j=b.i;
- let back=i>=0?lobby:home;
+ let back=choice?netLobby:i>=0?lobby:home;
 
  preview=fighter(0,b.id,1,3,0);
 
@@ -1403,6 +1536,8 @@ function pick(i,id){
    ''
   )+
   btn('确定',()=>{
+   if(choice)return chooseOnline(id);
+
    if(i>=0){
     room.slots[i].cls=id;
     saveRoom();
@@ -1410,6 +1545,7 @@ function pick(i,id){
 
    if(i===-1||i===-2){
     train[+(i===-2)]=id;
+
     start({
      training:true,
      classes:train.slice(),
@@ -1421,6 +1557,8 @@ function pick(i,id){
   '</footer>';
 }
 
+/* ======================== 操作界面 ======================== */
+
 const controls=[
  ['atk','轻',593,306,40],
  ['heavy','重',509,279,34],
@@ -1431,8 +1569,12 @@ const controls=[
 ];
 
 const controlColors={
- atk:'#e33940',heavy:'#f88a28',jump:'#2485ed',
- guard:'#229c79',skill:'#834bea',pause:'#232643'
+ atk:'#e33940',
+ heavy:'#f88a28',
+ jump:'#2485ed',
+ guard:'#229c79',
+ skill:'#834bea',
+ pause:'#232643'
 };
 
 function resetTraining(){
@@ -1465,13 +1607,17 @@ function play(){
     o.dx=o.dz=0;
     o.held=false;
     o.buf='';
+
     if(o.state==='guard')set(o,'idle');
+
     play();
    })+
    btn('气常满 '+(G.full?'开':'关'),()=>{
     G.full=!G.full;
     trainFull=G.full;
+
     if(G.full)G.me.qi=100;
+
     play();
    },G.full)+
    btn('复位',resetTraining)+
@@ -1497,7 +1643,9 @@ function play(){
 
   el.onpointerdown=e=>{
    e.preventDefault();
+
    if(active!==-1)return;
+
    active=e.pointerId;
    el.setPointerCapture(e.pointerId);
    el.classList.add('pressed');
@@ -1506,17 +1654,18 @@ function play(){
     pauseGame();
    }else{
     input();
-    tryAct(G.me,k);
+    action(k);
    }
   };
 
   function releaseButton(e){
    if(e.pointerId!==active)return;
+
    active=-1;
    el.classList.remove('pressed');
 
    if(k==='guard'&&page==='play'&&!paused){
-    tryAct(G.me,'unguard');
+    action('unguard');
    }
   }
 
@@ -1528,6 +1677,8 @@ function play(){
 
 function pauseGame(){
  if(page!=='play'||!G||G.over)return;
+
+ if(NET.status==='play')return netMenu();
 
  if(paused){
   play();
@@ -1541,9 +1692,11 @@ function pauseGame(){
 
  G.me.dx=G.me.dz=0;
  G.me.held=false;
+
  if(G.me.state==='guard')set(G.me,'idle');
 
  ui.style.display='flex';
+
  ui.innerHTML=
   '<h1>暂停</h1>'+
   btn('继续',play,true,165)+
@@ -1554,6 +1707,10 @@ function pauseGame(){
 function result(){
  screen('over');
 
+ let online=NET.status==='play';
+
+ if(online)NET.status='over';
+
  ui.innerHTML=
   '<h1>港口战报</h1>'+
   '<table><tr><th>名次</th><th>选手</th><th>击落</th>'+
@@ -1561,16 +1718,23 @@ function result(){
   G.rank.map((m,i)=>
    '<tr style="color:'+colors[m.i]+'">'+
    '<td>'+(i===0?'★ 1':i+1)+'</td>'+
-   '<td>'+(m.i?m.i+1+'P':'你')+' '+m.name+'</td>'+
+   '<td>'+(online?esc(m.nick):m.i?m.i+1+'P':'你')+' '+m.name+'</td>'+
    '<td>'+m.ko+'</td>'+
    '<td>'+m.falls+'</td>'+
    '<td>'+Math.round(m.damage*SHOW)+'</td></tr>'
   ).join('')+
   '</table>'+
   '<footer>'+
-  btn('再来一局',()=>start(G.opts),true)+
-  btn('回房间',lobby)+
-  btn('回主界面',home)+
+  (online?
+   (NET.host?
+    btn('再来一局',netStart,true)+
+    btn('回房间',returnRoom):
+    '等待房主'
+   )+btn('离开房间',netLeave):
+   btn('再来一局',()=>start(G.opts),true)+
+   btn('回房间',lobby)+
+   btn('回主界面',home)
+  )+
   '</footer>';
 }
 
@@ -1581,12 +1745,14 @@ let ac=null,noiseBuffer=null;
 function unlock(){
  try{
   if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
+
   if(ac.state==='suspended')ac.resume();
  }catch(e){}
 }
 
 function beep(x,y,d,volume=.13,delay=0,type='triangle'){
  if(!ac||sim)return;
+
  try{
   let o=ac.createOscillator();
   let g=ac.createGain();
@@ -1597,8 +1763,10 @@ function beep(x,y,d,volume=.13,delay=0,type='triangle'){
   o.frequency.exponentialRampToValueAtTime(Math.max(1,y),t+d);
   g.gain.setValueAtTime(volume,t);
   g.gain.exponentialRampToValueAtTime(.001,t+d);
+
   o.connect(g);
   g.connect(ac.destination);
+
   o.start(t);
   o.stop(t+d);
  }catch(e){}
@@ -1610,7 +1778,9 @@ function noise(d,volume,hz){
  try{
   if(!noiseBuffer){
    noiseBuffer=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);
+
    let data=noiseBuffer.getChannelData(0);
+
    for(let i=0;i<data.length;i++)data[i]=R()*2-1;
   }
 
@@ -1622,9 +1792,11 @@ function noise(d,volume,hz){
   filter.frequency.value=hz;
   gain.gain.setValueAtTime(volume,t);
   gain.gain.exponentialRampToValueAtTime(.001,t+d);
+
   source.connect(filter);
   filter.connect(gain);
   gain.connect(ac.destination);
+
   source.start(t);
   source.stop(t+d);
  }catch(e){}
@@ -1632,50 +1804,64 @@ function noise(d,volume,hz){
 
 function sound(b){
  if(sim)return;
+
  beep(b>1.5?175:260,42,.085+b*.035,.09+b*.035);
  noise(.06+b*.035,.09+b*.04,b>1.5?1800:4200);
+
  if(b>1.5)beep(105,32,.23,.2,0,'sine');
 }
 
 function sfx(k){
+ if(k!=='start')eventNet([1,k]);
+
  if(sim)return;
 
  switch(k){
   case 'jump':
    beep(220,540,.12,.07);
    break;
+
   case 'roll':
    noise(.18,.07,1300);
    break;
+
   case 'swing':
    noise(.09,.045,2000);
    break;
+
   case 'guard':
    beep(730,320,.09,.06,'0','square');
    break;
+
   case 'perfect':
    beep(880,1320,.17,.13);
    beep(1350,1750,.13,.09,.045);
    break;
+
   case 'skill':
    beep(155,42,.3,.09,0,'sawtooth');
    noise(.25,.13,1250);
    break;
+
   case 'ult':
    beep(220,440,.16,.06,0,'square');
    beep(440,880,.2,.06,.12,'square');
    break;
+
   case 'warn':
    beep(620,620,.1,.035,0,'square');
    beep(620,620,.1,.035,.18,'square');
    break;
+
   case 'water':
    noise(.36,.14,850);
    beep(160,45,.25,.07);
    break;
+
   case 'start':
    [330,440,660].forEach((f,i)=>beep(f,f*1.05,.17,.08,i*.09));
    break;
+
   case 'win':
    [392,494,587,784].forEach((f,i)=>beep(f,f,.32,.1,i*.12));
    break;
@@ -1684,11 +1870,14 @@ function sfx(k){
 
 window.addEventListener('pointerdown',unlock,true);
 
-/* ======================== 键盘与左摇杆 ======================== */
+/* ======================== 键盘与虚拟摇杆 ======================== */
 
 const map={
- KeyJ:'atk',KeyK:'heavy',KeyI:'skill',
- KeyL:'guard',Space:'jump'
+ KeyJ:'atk',
+ KeyK:'heavy',
+ KeyI:'skill',
+ KeyL:'guard',
+ Space:'jump'
 };
 
 window.addEventListener('keydown',e=>{
@@ -1719,14 +1908,14 @@ window.addEventListener('keydown',e=>{
  keys[e.code]=1;
  input();
 
- if(map[e.code])tryAct(G.me,map[e.code]);
+ if(map[e.code])action(map[e.code]);
 });
 
 window.addEventListener('keyup',e=>{
  keys[e.code]=0;
 
  if(e.code==='KeyL'&&page==='play'&&!paused){
-  tryAct(G.me,'unguard');
+  action('unguard');
  }
 });
 
@@ -1736,6 +1925,7 @@ window.addEventListener('blur',()=>{
 
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&page==='play'&&!paused)pauseGame();
+
  last=performance.now();
 });
 
@@ -1743,6 +1933,7 @@ const hud=$('#hud');
 
 function pointerPos(e){
  const rect=hud.getBoundingClientRect();
+
  return {
   x:(e.clientX-rect.left)*667/rect.width,
   y:(e.clientY-rect.top)*375/rect.height
@@ -1751,22 +1942,29 @@ function pointerPos(e){
 
 hud.onpointerdown=e=>{
  if(page!=='play'||paused||joy)return;
+
  let p=pointerPos(e);
+
  if(p.x>320)return;
 
  hud.setPointerCapture(e.pointerId);
+
  joy={
   id:e.pointerId,
-  x:p.x,y:p.y,
-  dx:0,dz:0
+  x:p.x,
+  y:p.y,
+  dx:0,
+  dz:0
  };
 };
 
 hud.onpointermove=e=>{
  if(joy?.id===e.pointerId){
   let p=pointerPos(e);
+
   joy.dx=(p.x-joy.x)/44;
   joy.dz=(p.y-joy.y)/44;
+
   input();
  }
 };
@@ -1774,6 +1972,7 @@ hud.onpointermove=e=>{
 function releaseJoy(e){
  if(joy?.id===e.pointerId){
   joy=null;
+
   if(page==='play'&&!paused)input();
  }
 }
@@ -1795,6 +1994,7 @@ function input(){
   (keys.KeyW||keys.ArrowUp||0);
 
  let n=Math.max(1,D(x,z));
+
  G.me.dx=x/n;
  G.me.dz=z/n;
 }
@@ -1803,6 +2003,7 @@ function input(){
 
 const world=$('#world');
 const ctx=hud.getContext('2d');
+
 ctx.scale(2,2);
 
 const gl=world.getContext('webgl',{
@@ -1819,11 +2020,14 @@ let renderError='';
 const I=[1,0,0,0,0,1,0,0,0,0,1,0];
 const pool=[];
 const sides=[-1,1];
+
 let cursor=0,alpha=1;
+
 const ink=0x202337,gold=0xffc32e;
 
 function shader(type,src){
  let s=gl.createShader(type);
+
  gl.shaderSource(s,src);
  gl.compileShader(s);
 
@@ -1838,6 +2042,7 @@ function initGL(){
  if(!gl)throw Error('设备未启用 WebGL');
 
  ia=gl.getExtension('ANGLE_instanced_arrays');
+
  if(!ia)throw Error('设备不支持 WebGL 实例化');
 
  pr=gl.createProgram();
@@ -1888,6 +2093,7 @@ function initGL(){
  shader(gl.FRAGMENT_SHADER,`
  precision mediump float;
  varying vec4 col;
+
  void main(){
   gl_FragColor=col;
  }
@@ -1900,6 +2106,7 @@ function initGL(){
  }
 
  gl.useProgram(pr);
+
  gl.enable(gl.DEPTH_TEST);
  gl.enable(gl.CULL_FACE);
  gl.enable(gl.BLEND);
@@ -1928,6 +2135,7 @@ function mesh(n){
  for(let i=0;i<n;i++){
   let a=(i+.5)*T/n,b=a+T/n;
   let x=r*S(a),z=r*C(a),X=r*S(b),Z=r*C(b);
+
   let l=[x,-.5,z],u=[x,.5,z];
   let L=[X,-.5,Z],U=[X,.5,Z];
 
@@ -1955,6 +2163,7 @@ function mesh(n){
 
 function joint(M,x,y,z,p=0,a=0,r=0){
  let t=pool[cursor]||(pool[cursor]=new Float32Array(12));
+
  cursor++;
 
  let ca=C(a),sa=S(a),cp=C(p),sp=S(p),cr=C(r),sr=S(r);
@@ -2006,16 +2215,19 @@ function flush(){
 
   function attr(k,n,stride,o,d){
    let i=gl.getAttribLocation(pr,k);
+
    gl.enableVertexAttribArray(i);
    gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride,o);
    ia.vertexAttribDivisorANGLE(i,d);
   }
 
   gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);
+
   attr('p',3,24,0,0);
   attr('n',3,24,12,0);
 
   gl.bindBuffer(gl.ARRAY_BUFFER,m.ib);
+
   gl.bufferData(
    gl.ARRAY_BUFFER,
    m.data.subarray(0,m.count*16),
@@ -2082,6 +2294,7 @@ function crane(x,z,k,scale=1){
 
  for(let i=0;i<5;i++){
   let B=joint(M,0,(i+.5)*scale,0,0,0,i%2?.91:-.91);
+
   box(B,0,0,0,.14*scale,1.61*scale,.16*scale,k);
  }
 
@@ -2090,6 +2303,7 @@ function crane(x,z,k,scale=1){
  box(M,-.42*scale,6.12*scale,.47*scale,.88*scale,.37*scale,.035,0x8ec4cc);
 
  let beam=joint(M,.95*scale,6.18*scale,0,0,0,.12);
+
  box(beam,0,0,0,6.8*scale,.3*scale,.44*scale,k);
  box(beam,0,.31*scale,0,6.8*scale,.075*scale,.14*scale,ink);
 
@@ -2107,6 +2321,7 @@ function drawHook(x){
 
  for(let i=-1;i<=1;i++){
   let M=joint(I,x+i*.24,1.35,.29,0,0,-.3);
+
   box(M,0,0,0,.1,.63,.04,ink,cube,false);
  }
 
@@ -2114,6 +2329,7 @@ function drawHook(x){
 
  for(let i=0;i<7;i++){
   let a=i*.7;
+
   box(I,x+.31*S(a),.64+.31*C(a),0,.19,.23,.2,ink);
  }
 }
@@ -2137,6 +2353,7 @@ function stage(){
 
  for(let i=-6;i<=6;i++){
   let k=i%2?0x97605a:0x47738b;
+
   container(i*3.62,-2.03,-15.8,3.5,1.65,2,k,false);
 
   if(i%3!==0){
@@ -2188,9 +2405,11 @@ function stage(){
 
   for(let i=-11;i<=11;i++){
    let M=joint(I,a*5.78,.027,i*.5,0,.38);
+
    box(M,0,0,0,.32,.012,.25,gold,cube,false);
 
    M=joint(I,i*.5,.027,a*5.78,0,-.38);
+
    box(M,0,0,0,.25,.012,.32,gold,cube,false);
   }
  }
@@ -2205,6 +2424,7 @@ function stage(){
 
  for(let a of sides){
   let M=joint(I,a*.21,.022,0,0,a*.45);
+
   box(M,0,0,0,.18,.025,1.38,0xece5bf,cube,false);
  }
 
@@ -2216,6 +2436,7 @@ function stage(){
  for(let a of sides){
   for(let b of sides){
    let M=joint(I,a*6.12,-.12,b*6.12,b*.12,0,-a*.13);
+
    cyl(M,0,4.4,0,.065,9,.065,0x344257,false);
    cyl(M,0,.03,0,.32,.28,.32,0xd7a030);
   }
@@ -2232,6 +2453,7 @@ function stage(){
   for(let i=-5;i<=5;i++){
    for(let a of sides){
     let M=joint(I,i+.35*G.hookDir,.05,a*.18,0,a*.69*G.hookDir);
+
     box(M,0,0,0,.57,.025,.11,
      blink?0xff5936:0xffb32e,cube,false);
    }
@@ -2257,10 +2479,12 @@ function model(m){
  let j=m.jb,s=m.state;
  let f=Number.isFinite(m.end)?cl(m.t/m.end):0;
  let p=S(f*P);
+
  let u=s==='ult',l=s==='light',w=s==='wave',h=s==='heavy';
  let a=s==='hold'||s==='roll'?m.dir:m.a,c=m.combo;
  let mid=s==='jab'||s==='axe';
  let run=s==='idle'&&m.moveSpeed>.1;
+
  let b=run?S(m.walk):0,t=clock;
  let sw=u?S(f*7*P):p;
 
@@ -2280,13 +2504,16 @@ function model(m){
 
  if(g>=0){
   let shadow=.91/(1+Math.max(0,m.y-g)*.15);
+
   cyl(I,m.x,g+.042,m.z,shadow,.015,shadow*.7,0x40536a,false);
 
   if(page==='play'){
    for(let i=0;i<16;i++){
     let r=i*T/16;
+
     let M=joint(I,m.x+S(r)*.53,g+.055,m.z+C(r)*.53,0,r);
-    box(M,0,0,0,.16,.015,.045,m.i?team:0xffed64,cube,false);
+
+    box(M,0,0,0,.16,.015,.045,m!==G.me?team:0xffed64,cube,false);
    }
   }
  }
@@ -2354,11 +2581,12 @@ function model(m){
   box(H,.08*e,0,head/2,.07,.04,.025,ink,cube,false);
 
   let brow=joint(H,.083*e,.041,head/2+.01,0,0,e*.2);
+
   box(brow,0,0,0,.105,.029,.022,ink,cube,false);
  }
 
  if(j===0){
-  // 陈劲：红色头带、短刺发、白色练功裤
+  // 陈劲
   for(let e=-1;e<=1;e++){
    box(joint(H,e*.12,.23,0,-.28,0,-e*.29),
     0,0,0,.13,.16,.21,ink);
@@ -2369,6 +2597,7 @@ function model(m){
 
   for(let e of sides){
    let M=joint(H,0,.08,-.2,.2*S(t*10+e),e*.18);
+
    box(M,0,0,-.23,.065,.04,.46,team);
 
    box(joint(body,e*.1,.4,.18,0,0,e*.32),
@@ -2380,7 +2609,7 @@ function model(m){
   box(body,0,.32,-.205,.17,.045,.025,team,cube,false);
 
  }else if(j===1){
-  // 夜莺：护目镜、高领、短披风
+  // 夜莺
   box(H,0,0,.16,.37,.095,.05,trim);
   box(H,0,-.077,.14,.31,.105,.05,0x151d3e);
 
@@ -2388,16 +2617,18 @@ function model(m){
   box(body,0,.6,.1,.43,.045,.16,trim,cube,false);
 
   let cape=joint(body,0,.55,-.15,.55+.1*S(t*6)+(run?.35:0));
+
   box(cape,0,-.29,0,.49,.6,.07,k);
   box(cape,0,-.55,0,.5,.055,.08,trim);
 
   box(body,0,.32,.14,.055,.4,.055,trim,cube,false);
 
   let pony=joint(H,0,.08,-.15,.35+.18*S(t*5));
+
   box(pony,0,-.17,-.06,.15,.38,.13,ink);
 
  }else if(j===2){
-  // 巴顿：桶形重铠、头盔、铆钉
+  // 巴顿
   box(H,0,0,.22,.47,.16,.08,ink);
   box(H,0,0,.27,.35,.045,.02,gold);
   box(H,0,.17,0,.53,.16,.53,k);
@@ -2419,7 +2650,7 @@ function model(m){
   }
 
  }else if(j===3){
-  // 麦克斯：耳机、战术马甲、斜挎弹链
+  // 麦克斯
   for(let e of sides){
    box(H,e*.2,0,0,.1,.19,.17,ink);
    box(body,e*.16,.24,.19,.22,.22,.1,0x384527);
@@ -2435,7 +2666,7 @@ function model(m){
   box(body,0,.32,-.24,.43,.46,.21,0x3a4530);
 
  }else{
-  // 大熊：巨型腰腹、顶髻和金边腰带
+  // 大熊
   box(H,0,.3,0,.2,.21,.21,ink,tube);
   box(H,0,.24,0,.26,.06,.26,gold,tube);
 
@@ -2448,7 +2679,7 @@ function model(m){
   box(body,0,-.045,.38,.25,.22,.07,k);
  }
 
- // 上肢和下肢的分职业动作
+ // 上肢与下肢动作
  for(let e of sides){
   let strikeArm=l&&(c%2?e<0:e>0);
   let q=run?.8*b*e:armRest[j]+.08*S(t*4+j);
@@ -2460,14 +2691,17 @@ function model(m){
    bend=.32;
    spread=.26;
   }
+
   if(j===2&&run){
    q=.23+.37*b*e;
    bend=.73;
   }
+
   if(j===3){
    q=.83+.17*b*e;
    bend=.87;
   }
+
   if(j===4){
    spread=.48;
    q=.68+.34*b*e;
@@ -2597,6 +2831,7 @@ function model(m){
    (w&&j===4);
 
   let kickSide=mid&&j===1?(m.done===1?1:-1):(c%2?1:-1);
+
   let legAngle=e*b*(1.05-j*.09)-
    (kick&&e===kickSide?1.65*p:air(m)?.51:.12);
 
@@ -2626,7 +2861,7 @@ function model(m){
   box(knee,0,-.31,.05,.22*size,.14,.34,ink);
  }
 
- // 技能和防御效果
+ // 技能与防御效果
  if(u||w||m.shield){
   for(let i=0;i<9;i++){
    let r=m.shield?a+(i-4)*.18:t*7+i*T/9;
@@ -2645,6 +2880,7 @@ function model(m){
  if(s==='guard'){
   for(let i=-3;i<=3;i++){
    let r=m.a+i*.21;
+
    let M=joint(I,m.x+S(r)*.57,m.y+1.03,m.z+C(r)*.57,0,r);
 
    box(M,0,0,0,.095,.46-.059*Math.abs(i),.034,
@@ -2661,10 +2897,13 @@ function drawFX3(){
  for(let o of G.shots){
   if(o.bomb){
    cyl(I,o.x,o.y,o.z,.29,.32,.29,0x344425);
+
    box(I,o.x,o.y+.18,o.z,.13,.1,.13,
     S(clock*26)>0?0xff4421:gold);
+
   }else{
    let M=joint(I,o.x,o.y,o.z,0,o.ang);
+
    box(M,0,0,0,.09,.09,.44,0xffee87,cube,false);
   }
  }
@@ -2675,19 +2914,25 @@ function drawFX3(){
 
    for(let i=0;i<20;i++){
     let a=i*T/20;
+
     let M=joint(I,o.x+S(a)*radius,o.y,o.z+C(a)*radius,0,a);
+
     box(M,0,0,0,.31*radius,.035+.09*(1-f),.065,
      o.color,cube,false);
    }
+
   }else if(o.ray){
    let M=joint(I,o.x,o.y,o.z,0,o.ang);
+
    box(M,0,0,2.4,.035,.045,4.8,0xffe36d,cube,false);
+
   }else if(o.b&&o.t<.17){
    let f=o.t/.17;
 
    for(let i=0;i<6;i++){
     let a=o.seed+i*T/6;
     let h=.12+o.b*.17;
+
     let M=joint(
      I,
      o.x+S(a)*f*h,
@@ -2750,7 +2995,7 @@ function drawHUD(){
   rect(x+2,27,(w-8)*cl(m.hp/m.max),7,c);
 
   label(
-   (m.i?m.i+1+'P':'你')+m.name+' ×'+m.lives,
+   (m!==me?m.i+1+'P':'你')+m.name+' ×'+m.lives,
    x+w/2-2,20,
    n===6?11:12,
    m.lives?c:'#838595'
@@ -2762,8 +3007,8 @@ function drawHUD(){
   }
 
   if(live(m)&&!m.hide){
-   project(m,m.y+2.15,m.i?m.i+1+'P':'▼',
-    m.i?c:'#ffed64');
+   project(m,m.y+2.15,m!==me?m.i+1+'P':'▼',
+    m!==me?c:'#ffed64');
   }
 
   if(live(m)&&m.slow>0){
@@ -2782,7 +3027,9 @@ function drawHUD(){
   let y=44+i*19;
 
   label(i?'气':'体',14,y+10);
+
   rect(26,y,112,11,'#17172a');
+
   rect(27,y+1,1.1*(i?me.qi:me.sp),9,
    i?'#ffdc40':'#48ebc7');
  }
@@ -2819,6 +3066,7 @@ function drawHUD(){
 
  for(let o of G.fx){
   if(o.ring||o.ray)continue;
+
   project(
    o,
    o.y+.65+o.t*2,
@@ -2848,6 +3096,7 @@ function drawHUD(){
   let s=me.qi>=100?'必杀':me.cd?Math.ceil(me.cd)+'s':'技';
 
   if(skill.textContent!==s)skill.textContent=s;
+
   skill.classList.toggle('full',me.qi>=100);
  }
 }
@@ -2868,6 +3117,7 @@ function draw(dt){
 
   gl.uniform4f(view,pickView?5.5:4,.18,.984,
    pickView?-.086:-.47);
+
   gl.uniform3f(eye,0,.95,0);
 
   stage();
@@ -2879,6 +3129,7 @@ function draw(dt){
   }
 
   flush();
+
   return;
  }
 
@@ -2895,6 +3146,7 @@ function draw(dt){
  cam+=(cl(12.3+far*.76,14,19.2)-cam)*dt*5;
 
  gl.uniform4f(view,cam,.637,.771,0);
+
  gl.uniform3f(
   eye,
   cx+(R()-.5)*G.shake,
@@ -2915,27 +3167,25 @@ let last=performance.now();
 
 function frame(now){
  let dt=cl((now-last)/1000,0,.05);
+
  last=now;
 
- if(!paused){
+ if(NET.status==='play'){
+  clock+=dt;
+
+  if(!NET.host){
+   ageFX(dt);
+   renderNet();
+  }
+
+  draw(dt);
+
+ }else if(!paused){
   clock+=dt;
 
   if(page==='play'&&G&&!G.over&&innerWidth>=innerHeight){
    input();
-
-   let t=Math.min(G.stop,dt);
-   G.stop-=t;
-   G.shake=Math.max(0,G.shake-dt*.86);
-
-   if(dt>t)tick(dt-t);
-
-   for(let i=G.fx.length-1;i>=0;i--){
-    let o=G.fx[i];
-    o.t+=dt;
-    if(o.t>(o.ring?.3:o.ray?.1:.55)){
-     G.fx.splice(i,1);
-    }
-   }
+   advance(dt);
   }
 
   draw(dt);
@@ -2946,7 +3196,9 @@ function frame(now){
 
 world.addEventListener('webglcontextlost',e=>{
  e.preventDefault();
+
  renderError='WebGL 上下文已丢失，正在恢复';
+
  if(page==='play'&&!paused)pauseGame();
 });
 
@@ -2957,6 +3209,876 @@ world.addEventListener('webglcontextrestored',()=>{
  }catch(e){
   renderError=String(e.message||e);
  }
+});
+
+/* ======================== 真人联机房间 ======================== */
+
+const NET=window.NET={};
+
+let socket,timeout,loop,leader,slots,life,limit,choice,starting;
+
+let events=[],frames=[],pending=[],seq=0,held=false,round=0;
+
+let nickname='玩家'+(100+Math.floor(R()*900));
+
+try{
+ nickname=localStorage.brawlNick||nickname;
+}catch{}
+
+const offline='联机服务器连不上，请用服务器链接打开游戏';
+const dissolved='房主已离开，房间解散';
+
+const clean=s=>Array.from(
+ String(s||'').trim()||nickname
+).slice(0,12).join('');
+
+function esc(s){
+ let el=document.createElement('span');
+
+ el.textContent=s;
+
+ return el.innerHTML;
+}
+
+function resetNet(){
+ clearTimeout(timeout);
+ clearInterval(loop);
+
+ let old=socket;
+
+ socket=null;
+
+ if(old)old.close();
+
+ Object.assign(NET,{
+  connected:false,
+  code:'',
+  id:null,
+  host:false,
+  peers:[],
+  status:'idle'
+ });
+
+ starting=false;
+ leader=choice=null;
+ slots=Array(6).fill(null);
+ life=3;
+ limit=120;
+ events=[];
+ frames=[];
+ pending=[];
+}
+
+resetNet();
+
+function note(s){
+ let el=document.createElement('aside');
+
+ el.style.cssText=
+  'position:absolute;bottom:6px;left:8px;max-width:640px;'+
+  'background:#3d2441;color:#ffdf41;z-index:5';
+
+ el.textContent=s;
+
+ main.append(el);
+
+ setTimeout(()=>el.remove(),3800);
+}
+
+function netLeave(msg){
+ resetNet();
+ home();
+
+ if(typeof msg==='string')note(msg);
+}
+
+function entrance(msg){
+ resetNet();
+ screen('connect');
+
+ ui.innerHTML=
+  '<h1>联机房间</h1>'+
+  '<header>昵称 <input id="nick" maxlength="24" autocomplete="nickname">'+
+  btn('创建房间',()=>netCreate($('#nick').value),true,124)+
+  '</header>'+
+  '<header>房号 <input id="code" inputmode="numeric" maxlength="4" placeholder="4 位房间号">'+
+  btn('加入房间',()=>netJoin($('#code').value,$('#nick').value),false,124)+
+  '</header>'+
+  '<b id="hint"></b>'+
+  btn('返回',()=>netLeave(),false,150);
+
+ $('#nick').value=nickname;
+ $('#hint').textContent=msg||'';
+
+ $('#code').oninput=e=>{
+  e.target.value=e.target.value.replace(/\D/g,'');
+ };
+
+ $('#code').onkeydown=e=>{
+  if(e.key==='Enter')netJoin(e.target.value,$('#nick').value);
+ };
+}
+
+function sendNet(t,data={}){
+ if(socket?.readyState===1){
+  socket.send(JSON.stringify({t,...data}));
+ }
+}
+
+const broadcast=d=>sendNet('all',{d});
+const tell=(id,d)=>sendNet('to',{id,d});
+
+function netCreate(name){
+ connectNet(null,name);
+}
+
+function netJoin(code,name){
+ connectNet(String(code).trim(),name);
+}
+
+function connectNet(code,name){
+ nickname=clean(name);
+
+ try{
+  localStorage.brawlNick=nickname;
+ }catch{}
+
+ entrance();
+
+ if(code!==null&&!/^\d{4}$/.test(code)){
+  $('#hint').textContent='请输入 4 位房间号';
+  return;
+ }
+
+ NET.status='connecting';
+
+ $('#hint').textContent='连接中…';
+
+ let ws;
+
+ try{
+  if(!location.host&&!new URLSearchParams(location.search).get('ws')){
+   return entrance(offline);
+  }
+
+  let url=new URLSearchParams(location.search).get('ws')||
+   (location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
+
+  socket=ws=new WebSocket(url);
+
+ }catch{
+  return entrance(offline);
+ }
+
+ function fail(){
+  if(socket!==ws)return;
+
+  if(!NET.code)entrance(offline);
+  else netLeave(NET.host?'与服务器的连接已断开':dissolved);
+ }
+
+ timeout=setTimeout(fail,8000);
+
+ ws.onerror=ws.onclose=fail;
+
+ ws.onopen=()=>{
+  if(ws!==socket)return;
+
+  NET.connected=true;
+
+  sendNet(code===null?'create':'join',{
+   code,
+   name:nickname
+  });
+ };
+
+ ws.onmessage=e=>{
+  if(ws!==socket)return;
+
+  try{
+   receive(JSON.parse(e.data));
+  }catch(err){
+   console.warn('联机数据异常',err);
+  }
+ };
+}
+
+function addPeer(p){
+ let i=slots.findIndex(s=>!s);
+
+ if(i<0)i=slots.findIndex(s=>!s.id);
+
+ if(i>=0){
+  slots[i]={
+   id:p.id,
+   name:p.name,
+   cls:'chen',
+   level:1
+  };
+ }
+}
+
+function syncRoom(){
+ if(NET.host)broadcast(['room',slots,life,limit]);
+
+ if(page!=='pick'||slots[choice?.i]?.id!==choice?.id){
+  netLobby();
+ }
+}
+
+function netLobby(){
+ screen('online');
+
+ choice=null;
+
+ let n=slots.filter(Boolean).length;
+ let h=NET.host,num=0;
+
+ function select(i){
+  let s=slots[i];
+
+  if(!s||starting||!(s.id===NET.id||(!s.id&&h)))return;
+
+  choice={i,id:s.id};
+
+  pick(i,s.cls);
+ }
+
+ function configure(label,f){
+  return h?
+   btn(label,()=>{
+    if(!starting){
+     f();
+     syncRoom();
+    }
+   }):
+   '<aside>'+label+'</aside>';
+ }
+
+ ui.innerHTML=
+  '<header><b style="font-size:25px">房间号 '+NET.code+
+  '</b><small>把房间号告诉朋友</small>　'+n+' / 6 人'+
+  configure('命数 '+life,()=>life=life%5+1)+
+  configure(limit?limit+' 秒':'不限时',
+   ()=>limit=({60:120,120:180,180:0,0:60})[limit])+
+  '</header>'+
+  '<div style="display:grid;grid-template-columns:repeat(3,209px);gap:6px">'+
+  slots.map((s,i)=>{
+   let c=s?colors[num++]:'#555e74';
+   let body;
+
+   if(!s){
+    body=h?
+     btn('＋ 添加电脑',()=>{
+      if(!starting){
+       slots[i]={
+        id:0,
+        name:'电脑',
+        cls:ids[i%5],
+        level:1
+       };
+
+       syncRoom();
+      }
+     }):
+     '空位';
+
+   }else{
+    let mine=s.id===NET.id;
+
+    let title=
+     (mine?'你 · ':s.id===leader?'房主 · ':'')+
+     esc(s.name);
+
+    let job=CLASSES[s.cls]?.name||'随机职业';
+
+    body=
+     '<div style="text-overflow:ellipsis;overflow:hidden;white-space:nowrap">'+
+     title+'</div>'+
+     '<header>'+
+     (mine||(!s.id&&h)?
+      btn(job+' ▾',()=>select(i),mine):
+      job
+     )+
+     (!s.id?
+      configure(difficulty[s.level],()=>s.level=(s.level+1)%3)+
+      (h?configure('关闭',()=>slots[i]=null):''):
+      ''
+     )+
+     '</header>';
+   }
+
+   return '<aside class="slot" style="height:101px;text-align:center;'+
+    'display:flex;flex-direction:column;justify-content:center;gap:6px;'+
+    'border-color:'+c+'">'+body+'</aside>';
+  }).join('')+
+  '</div><footer>'+
+  btn('离开房间',netLeave)+
+  (h?
+   (n>=2?
+    btn('开始乱斗',netStart,true,190):
+    '至少需要 2 人'
+   ):
+   '等待房主开始'
+  )+
+  '</footer>';
+}
+
+function chooseOnline(cls){
+ let s=slots[choice.i];
+
+ if(starting)return;
+
+ if(s&&choice.id===s.id){
+  if(NET.host){
+   s.cls=cls;
+   syncRoom();
+  }else{
+   tell(leader,['class',cls]);
+  }
+ }
+
+ netLobby();
+}
+
+/* ======================== 联机消息处理 ======================== */
+
+function receive(m){
+ let {t,id,name}=m;
+
+ if(t==='err')return entrance(m.msg);
+
+ if(t==='closed')return netLeave(dissolved);
+
+ if(t==='room'||t==='joined'){
+  clearTimeout(timeout);
+
+  leader=m.host||id;
+
+  Object.assign(NET,{
+   id,
+   host:t==='room',
+   code:m.code,
+   status:'room',
+   peers:m.peers||[{id,name:nickname}]
+  });
+
+  NET.peers.forEach(addPeer);
+
+  netLobby();
+
+  return;
+ }
+
+ if(t==='peer'){
+  NET.peers.push({id,name});
+
+  if(NET.host){
+   addPeer(m);
+   syncRoom();
+  }
+
+  return;
+ }
+
+ if(t==='left'){
+  NET.peers=NET.peers.filter(p=>p.id!==id);
+
+  let i=slots.findIndex(s=>s?.id===id);
+
+  if(i<0)return;
+
+  if(NET.status==='room'){
+   slots[i]=null;
+
+   if(NET.host)syncRoom();
+
+  }else{
+   Object.assign(slots[i],{
+    id:0,
+    name:'电脑',
+    level:1
+   });
+
+   let f=G.ents.find(o=>o.pid===id);
+
+   if(f){
+    f.pid=0;
+    f.level=1;
+    f.held=false;
+    f.dx=f.dz=0;
+
+    if(f.state==='guard')set(f,'idle');
+
+    if(NET.host&&!G.over){
+     fx(f,f.nick+'掉线 · 电脑接管');
+    }
+   }
+  }
+
+  return;
+ }
+
+ if(t!=='msg'||!Array.isArray(m.d))return;
+
+ let [k,a,b,c]=m.d;
+
+ if(NET.host){
+  if(k==='locked'&&m.from===leader&&starting){
+   starting=false;
+
+   if(slots.filter(Boolean).length<2){
+    NET.status='room';
+
+    sendNet('lock',{v:false});
+    syncRoom();
+
+    return;
+   }
+
+   let list=slots.filter(Boolean).map(s=>({
+    ...s,
+    cls:ids.includes(s.cls)?s.cls:ids[R()*5|0]
+   }));
+
+   broadcast(['go',++round,list,[life,limit]]);
+
+   beginNet(round,list,[life,limit]);
+
+  }else if(k==='class'&&NET.status==='room'&&
+   (ids.includes(a)||a==='random')){
+
+   let s=slots.find(o=>o?.id===m.from);
+
+   if(s&&s.cls!==a){
+    s.cls=a;
+    syncRoom();
+   }
+
+  }else if(k==='input'&&NET.status==='play'&&a===round){
+   remoteInput(m.from,b,c);
+  }
+
+ }else if(m.from===leader){
+  if(k==='room'){
+   clearInterval(loop);
+
+   slots=a;
+   life=b;
+   limit=c;
+
+   NET.status='room';
+
+   syncRoom();
+
+  }else if(k==='go'){
+   beginNet(a,b,c);
+
+  }else if(k==='snap'&&a===round&&NET.status==='play'){
+   frames.push({
+    at:performance.now(),
+    data:b
+   });
+
+   if(frames.length>12)frames.shift();
+
+   if(b[7])renderNet(true);
+  }
+ }
+}
+
+/* ======================== 联机开局与再战 ======================== */
+
+function netStart(){
+ if(!NET.host||
+  starting||
+  !['room','over'].includes(NET.status)||
+  slots.filter(Boolean).length<2)return;
+
+ starting=true;
+
+ // 等待中转确认锁房，处理锁房前已加入的成员
+ sendNet('lock',{v:true});
+
+ tell(leader,['locked']);
+}
+
+function returnRoom(){
+ if(starting)return;
+
+ NET.status='room';
+
+ sendNet('lock',{v:false});
+
+ syncRoom();
+}
+
+function beginNet(number,list,settings){
+ clearInterval(loop);
+
+ round=number;
+ events=[];
+ pending=[];
+ frames=[];
+ seq=0;
+ held=false;
+
+ NET.status='play';
+
+ start({
+  classes:list.map(s=>s.cls),
+  levels:list.map(s=>s.level),
+  lives:settings[0],
+  time:settings[1]
+ });
+
+ G.ents.forEach((m,i)=>{
+  let s=list[i];
+
+  Object.assign(m,{
+   pid:s.id,
+   nick:s.name,
+   seq:0,
+   button:false
+  });
+
+  if(s.id===NET.id)G.me=m;
+ });
+
+ if(NET.host){
+  let next=performance.now(),counter=0;
+
+  loop=setInterval(()=>{
+   let now=performance.now();
+
+   next=Math.max(next,now-1000);
+
+   while(next+1000/60<=now&&!G.over){
+    next+=1000/60;
+
+    input();
+    advance(1/60);
+
+    counter++;
+   }
+
+   if(counter>=3||G.over){
+    counter%=3;
+
+    snapshot();
+
+    if(G.over)clearInterval(loop);
+   }
+  },1000/60);
+
+ }else{
+  loop=setInterval(sendInput,1000/30);
+ }
+}
+
+/* ======================== 联机输入 ======================== */
+
+function action(k){
+ if(NET.status!=='play'||NET.host){
+  return tryAct(G.me,k);
+ }
+
+ input();
+
+ if(k==='guard'||k==='unguard'){
+  held=k==='guard';
+ }
+
+ pending.push([
+  ++seq,
+  k,
+  G.me.dx,
+  G.me.dz
+ ]);
+}
+
+function sendInput(){
+ if(NET.status!=='play'||NET.host)return;
+
+ input();
+
+ tell(leader,[
+  'input',
+  round,
+  [G.me.dx,G.me.dz,held],
+  pending.splice(0,64)
+ ]);
+}
+
+function remoteInput(id,axis,buttons){
+ let m=G.ents.find(o=>o.pid===id);
+
+ if(!m||!Array.isArray(axis)||!Array.isArray(buttons))return;
+
+ function move(x,z){
+  if(!Number.isFinite(x)||!Number.isFinite(z))return;
+
+  let n=Math.max(1,D(x,z));
+
+  m.dx=x/n;
+  m.dz=z/n;
+ }
+
+ for(let e of buttons.slice(0,64)){
+  if(!Array.isArray(e))continue;
+
+  let [n,k,x,z]=e;
+
+  if(!Number.isSafeInteger(n)||
+   n<=m.seq||
+   !['atk','heavy','jump','skill','guard','unguard'].includes(k)){
+   continue;
+  }
+
+  m.seq=n;
+
+  move(x,z);
+
+  if(k==='guard'||k==='unguard'){
+   m.button=k==='guard';
+  }
+
+  tryAct(m,k);
+ }
+
+ move(axis[0],axis[1]);
+
+ if(m.button!==!!axis[2]){
+  m.button=!!axis[2];
+
+  tryAct(m,m.button?'guard':'unguard');
+ }
+}
+
+function netMenu(){
+ if(paused){
+  play();
+  return;
+ }
+
+ joy=null;
+ keys={};
+
+ input();
+
+ if(NET.host){
+  G.me.held=false;
+
+  if(G.me.state==='guard')set(G.me,'idle');
+
+ }else{
+  if(held)action('unguard');
+
+  sendInput();
+ }
+
+ paused=true;
+ pad.innerHTML='';
+
+ ui.style.cssText='display:flex;background:#10152a66';
+
+ ui.innerHTML=
+  '<aside>对局继续计时</aside>'+
+  btn('继续',play,true,155)+
+  btn('离开房间',netLeave,false,155);
+}
+
+/* ======================== 快照与一次性事件 ======================== */
+
+const fields=
+ 'x y z a u v w state t end combo hp lives sp qi inv cd flash hide slow shield land dir moveSpeed walk done press respawn ko falls damage cls j held'
+ .split(' ');
+
+const fxKeys=
+ 'x y z msg b seed ring r color ray ang'
+ .split(' ');
+
+const pack=(o,keys)=>keys.map(k=>o[k]);
+
+const small=v=>
+ typeof v==='number'?Math.round(v*10000)/10000:v;
+
+function eventNet(e){
+ if(!sim&&NET.host&&NET.status==='play'){
+  events.push(e);
+ }
+}
+
+function emitFX(o){
+ G.fx.push(o);
+
+ eventNet([
+  0,
+  ...pack(o,fxKeys).map(small)
+ ]);
+}
+
+function snapshot(){
+ let data=[
+  G.time,
+  G.countdown,
+  G.hook,
+  G.hookDir,
+  G.warning,
+  G.shake,
+
+  G.ents.map(m=>
+   fields.map((k,i)=>i<7?small(m[k]):m[k])
+  ),
+
+  G.over?G.rank.map(m=>m.i):null,
+
+  G.shots.map(p=>
+   [p.x,p.y,p.z,p.ang,p.bomb,p.t].map(small)
+  ),
+
+  []
+ ];
+
+ let bytes=0;
+
+ for(let e of events){
+  bytes+=new TextEncoder().encode(JSON.stringify(e)).length+1;
+
+  if(bytes>6200)break;
+
+  data[9].push(e);
+ }
+
+ events.splice(0,data[9].length);
+
+ broadcast(['snap',round,data]);
+}
+
+function playEvents(packet){
+ if(packet.played)return;
+
+ packet.played=true;
+
+ for(let [k,...a] of packet.data[9]){
+  if(k===0){
+   let o={t:0};
+
+   fxKeys.forEach((key,i)=>o[key]=a[i]);
+
+   G.fx.push(o);
+
+   if(o.b)sound(o.b);
+
+  }else if(k===1){
+   sfx(a[0]);
+
+  }else{
+   beep(...a);
+  }
+ }
+}
+
+/* ======================== 非房主快照插值 ======================== */
+
+function renderNet(final=false){
+ if(!frames.length)return;
+
+ let now=final?Infinity:performance.now()-100;
+
+ while(frames.length>1&&frames[1].at<=now){
+  playEvents(frames.shift());
+ }
+
+ let p=frames[0],q=frames[1]||p;
+
+ if(now<p.at)return;
+
+ playEvents(p);
+
+ let f=p===q?0:cl((now-p.at)/Math.max(1,q.at-p.at));
+
+ let a=p.data,b=q.data;
+
+ const lerp=(x,y)=>x+(y-x)*f;
+
+ G.time=lerp(a[0],b[0]);
+ G.countdown=lerp(a[1],b[1]);
+
+ G.hook=a[2]===99||b[2]===99?
+  a[2]:
+  lerp(a[2],b[2]);
+
+ G.hookDir=a[3];
+ G.warning=a[4];
+ G.shake=lerp(a[5],b[5]);
+
+ G.ents.forEach((m,i)=>{
+  let x=a[6][i],y=b[6][i];
+
+  fields.forEach((k,j)=>{
+   m[k]=x[j]??Infinity;
+
+   if(j<3&&x[7]!=='out'&&y[7]!=='out'){
+    m[k]=lerp(x[j],y[j]);
+   }
+
+   if(j===3||k==='dir'){
+    let d=y[j]-x[j];
+
+    m[k]=x[j]+Math.atan2(S(d),C(d))*f;
+   }
+
+   if((k==='t'||k==='walk')&&
+    x[7]===y[7]&&y[j]>=x[j]){
+    m[k]=lerp(x[j],y[j]);
+   }
+  });
+ });
+
+ G.shots=a[8].map(([x,y,z,ang,bomb,t])=>({
+  x,y,z,ang,bomb,t
+ }));
+
+ if(a[7]){
+  G.over=true;
+
+  G.rank=a[7].map(i=>G.ents[i]);
+  G.win=G.rank[0].i;
+
+  clearInterval(loop);
+
+  result();
+ }
+}
+
+/* ======================== 单机与房主模拟推进 ======================== */
+
+function advance(dt){
+ let t=Math.min(G.stop,dt);
+
+ G.stop-=t;
+ G.shake=Math.max(0,G.shake-dt*.86);
+
+ if(dt>t)tick(dt-t);
+
+ ageFX(dt);
+}
+
+function ageFX(dt){
+ for(let i=G.fx.length-1;i>=0;i--){
+  let o=G.fx[i];
+
+  o.t+=dt;
+
+  if(o.t>(o.ring?.3:o.ray?.1:.55)){
+   G.fx.splice(i,1);
+  }
+ }
+}
+
+window.addEventListener('pagehide',()=>{
+ if(socket)netLeave();
 });
 
 home();
