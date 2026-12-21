@@ -455,7 +455,6 @@ function start(opts={}){
    m.z=0;
    m.a=i?-P/2:P/2;
 
-   if(i)m.st=G.st;
 
   }else if(map===yard){
    [m.x,m.z]=map.starts[(off+i)%6];
@@ -669,15 +668,16 @@ function hit(m,b,k,p,a=m?.a,remote=false){
   pose(b,'heavy',.42);
   fx(b,'借劲还拳');
 
-  hit(b,m,9,4,face(b,m),true);
+  hit(b,m,9,2.6,face(b,m),true);
 
   return false;
  }
 
  let d=m?m.b.d[k]:52;
 
- // 直接读取受击前体力。前两击和挑空不放大。
- let f=p*(p>=1?(1.6-.006*b.st)*boost(m,b):1);
+ // 击飞看受击前的血量：满血最近，血越少飞越远。前两击和挑空不放大。
+ let lost=dummy(b)?1-G.st/100:1-max(0,b.hp)/MAXHP;
+ let f=p*(p>=1?(1+1.2*lost)*boost(m,b):1);
 
  if(m){
   m.damage+=min(d,b.hp);
@@ -707,9 +707,9 @@ function hit(m,b,k,p,a=m?.a,remote=false){
  }
 
  b.flash=.09;
- fx(b,'−'+d,p>=3?2:.8);
+ fx(b,'−'+d,p>=2?2:.8);
 
- if(p>=3)ring(b,1.6,0xffd679);
+ if(p>=2)ring(b,1.6,0xffd679);
 
  if(b.crawl){
   lose(b);
@@ -745,20 +745,20 @@ function hit(m,b,k,p,a=m?.a,remote=false){
 
  let t=k===2?.45:
   k===6?.6:
-  p>=3?.5:
-  k===3?.65:.23;
+  p>=2?.5:
+  k===3?.65:.36;
 
  b.stun=t;
- b.down=p>=3;
- b.v=k===3?8:p>=3?5:0;
+ b.down=p>=2;
+ b.v=k===3?8:p>=2?4.5:0;
 
- pose(b,k===2?'down':p>=3||k===3?'fly':'stun',t);
+ pose(b,k===2?'down':p>=2||k===3?'fly':'stun',t);
 
  if(f){
   b.push={
    a,f,
-   t:p>=3?t:.12,
-   total:p>=3?t:.12,
+   t:p>=2?t:.12,
+   total:p>=2?t:.12,
    force:p>=1
   };
  }
@@ -808,7 +808,7 @@ function toss(m){
 
  m.dir=m.a;
 
- hit(m,b,hook?10:8,hook?4.5:4,m.a,true);
+ hit(m,b,hook?10:8,hook?3:2.6,m.a,true);
 }
 
 /* ================= 六键输入和连段 ================= */
@@ -960,7 +960,7 @@ function tryAct(m,key){
  m.anim=k;
 
  let pre=[
-  .15,.18,.24,.22,.13,.4,.32,.17,0,
+  .08,.1,.15,.16,.1,.3,.24,.12,0,
   [.3,.08,.36,.24,.12][j],
   .1,
   [.55,.55,.75,.6,.65][j]
@@ -1022,9 +1022,9 @@ function strike(m,k){
  ][k];
 
  let p=[
-  .25,.25,3,.28,.33,
-  5,6,1.5,4,0,4,
-  [7,5,6,6,5][j]
+  .25,.25,2.2,.28,.33,
+  2.6,3,1.5,2.6,0,2.6,
+  [4.5,3.5,4,4,3.5][j]
  ][k];
 
  let ok=false;
@@ -1032,8 +1032,8 @@ function strike(m,k){
  m.act=0;
 
  m.lock=[
-  .53,.54,.93,.38,.38,
-  .45,.5,.39,0,.3,.4,.61
+  .3,.32,.45,.38,.3,
+  .4,.42,.33,0,.3,.4,.61
  ][k];
 
  if(k===9){
@@ -1078,7 +1078,7 @@ function strike(m,k){
 
   move(m,a,max(0,dist(m,e)-.8),false,true);
 
-  p=3;
+  p=2.4;
   r=1.9;
  }
 
@@ -1087,8 +1087,8 @@ function strike(m,k){
   return;
  }
 
- if(k<=1||k===3){
-  move(m,a,min(.28,max(0,d-1)),false,true);
+ if(k<=3){
+  move(m,a,min(.3,max(0,d-1)),false,true);
  }
 
  if(k===7||k===11&&!j){
@@ -1191,10 +1191,10 @@ function strike(m,k){
   if(pulse||k===9&&j===2)break;
  }
 
- if(ok&&k<2){
+ if(k<2){
   m.chain=k+1;
-  m.window=.79;
-  m.lock=k?.32:.30;
+  m.window=.6;
+  m.lock=ok?(k?.15:.14):(k?.24:.22);
  }
 }
 
@@ -1401,7 +1401,7 @@ function step(m,h){
   return;
  }
 
- if(dummy(m))m.st=G.st;
+ if(dummy(m))m.st=100;
 
  if(G.training&&!m.i&&G.mode===2)m.st=100;
  if(G.training&&G.full)m.en=100;
@@ -2000,7 +2000,7 @@ function play(){
     G.mode=(G.mode+1)%3;
     resetTraining();
    })+
-   btn('体'+G.st,()=>{
+   btn('血'+G.st+'%',()=>{
     G.st=({100:50,50:0,0:100})[G.st];
     resetTraining();
    })+
@@ -4483,7 +4483,7 @@ function command(m,k){
  if(k==='atk')m.held=true;
 
  if(!tryAct(m,k)&&k!=='throw'){
-  m.buf={key:k,t:.15};
+  m.buf={key:k,t:.25};
  }
 }
 
